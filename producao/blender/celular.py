@@ -10,10 +10,10 @@ import bpy
 import bmesh
 
 sys.path.append(os.path.dirname(__file__))
-from base import (cena_limpa, material, colecao, vazio, objeto, prisma, anel, caixa, cilindro, toro, coroa, fita,  # noqa: E402
+from base import (GANCHOS, cena_limpa, material, colecao, vazio, objeto, prisma, anel, caixa, cilindro, toro, coroa, fita,  # noqa: E402
                   poligono_extrudado, unir, subtrair, uv_planar)
 
-ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv and __name__ == '__main__' else []
 SAIDA = os.path.abspath(ARGS[0] if ARGS else 'producao/saida')
 RENDER = '--render' in ARGS
 os.makedirs(SAIDA, exist_ok=True)
@@ -103,6 +103,8 @@ objeto('vidro_traseiro', prisma(L - 0.012, A - 0.012, 0.014, R - 0.006, bisel=0.
 
 def torre(x, y, z0, raio, partes):
     """lente traseira em degraus: anel metálico, anel preto, vidro de safira e elementos internos"""
+    if 'lente' in GANCHOS:
+        return GANCHOS['lente'](x, y, z0, raio, partes)
     alt = 0.038
     partes.setdefault('bronze', []).append(cilindro(raio, alt, seg=40, x=x, y=y, z=z0 - alt / 2, bisel=0.008, segb=3))
     partes.setdefault('preto', []).append(cilindro(raio * 0.86, 0.004, seg=40, x=x, y=y, z=z0 - alt - 0.0005))
@@ -315,59 +317,60 @@ objeto('chapa_parafusos', unir(*[cilindro(0.02, 0.012, seg=20, x=x, y=y, z=0.016
 bpy.context.view_layer.update()
 
 
-# ── OCLUSÃO AMBIENTE assada no Cycles (placa e chapa), uma camada por vez ────────────────────
-def assar_ao(obj, nome_img, tam):
-    cena = bpy.context.scene
-    cena.render.engine = 'CYCLES'
-    cena.cycles.device = 'CPU'
-    cena.cycles.samples = 96
-    if not cena.world:
-        cena.world = bpy.data.worlds.new('mundo')
-    cena.world.use_nodes = True
-    cena.world.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1)
-    cena.world.light_settings.distance = 0.12
-    pai = obj.parent
-    for o in bpy.data.objects:
-        o.hide_render = o.type == 'MESH' and o.parent is not pai
-    img = bpy.data.images.new(nome_img, tam, tam, alpha=False, float_buffer=False)
-    mat = obj.data.materials[0]
-    no = mat.node_tree.nodes.new('ShaderNodeTexImage')
-    no.image = img
-    mat.node_tree.nodes.active = no
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    cena.render.bake.target = 'IMAGE_TEXTURES'
-    cena.render.bake.margin = 8
-    bpy.ops.object.bake(type='AO')
-    img.file_format = 'WEBP'
-    img.save(filepath=os.path.join(SAIDA, f'{nome_img}.webp'), quality=82)
-    mat.node_tree.nodes.remove(no)
-    for o in bpy.data.objects:
-        o.hide_render = False
+if __name__ == '__main__':
+    # ── OCLUSÃO AMBIENTE assada no Cycles (placa e chapa), uma camada por vez ────────────────────
+    def assar_ao(obj, nome_img, tam):
+        cena = bpy.context.scene
+        cena.render.engine = 'CYCLES'
+        cena.cycles.device = 'CPU'
+        cena.cycles.samples = 96
+        if not cena.world:
+            cena.world = bpy.data.worlds.new('mundo')
+        cena.world.use_nodes = True
+        cena.world.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1)
+        cena.world.light_settings.distance = 0.12
+        pai = obj.parent
+        for o in bpy.data.objects:
+            o.hide_render = o.type == 'MESH' and o.parent is not pai
+        img = bpy.data.images.new(nome_img, tam, tam, alpha=False, float_buffer=False)
+        mat = obj.data.materials[0]
+        no = mat.node_tree.nodes.new('ShaderNodeTexImage')
+        no.image = img
+        mat.node_tree.nodes.active = no
+        for o in bpy.context.view_layer.objects:
+            o.select_set(False)
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        cena.render.bake.target = 'IMAGE_TEXTURES'
+        cena.render.bake.margin = 8
+        bpy.ops.object.bake(type='AO')
+        img.file_format = 'WEBP'
+        img.save(filepath=os.path.join(SAIDA, f'{nome_img}.webp'), quality=82)
+        mat.node_tree.nodes.remove(no)
+        for o in bpy.data.objects:
+            o.hide_render = False
 
 
-assar_ao(placa, 'placa-ao', 512)
-assar_ao(chapa, 'chapa-ao', 256)
+    assar_ao(placa, 'placa-ao', 512)
+    assar_ao(chapa, 'chapa-ao', 256)
 
 
-# ── EXPORTAÇÃO ───────────────────────────────────────────────────────────────────────────────
-def exportar(col, arquivo):
-    for o in bpy.context.view_layer.objects:
-        o.select_set(o.name in col.all_objects and not o.name.startswith('_'))
-    bpy.ops.export_scene.gltf(filepath=os.path.join(SAIDA, arquivo), export_format='GLB', use_selection=True, export_yup=False,
-                              export_apply=True, export_materials='EXPORT', export_vertex_color='NONE', export_normals=True,
-                              export_texcoords=True, export_extras=True, export_copyright='RNCWEB', export_cameras=False, export_lights=False)
+    # ── EXPORTAÇÃO ───────────────────────────────────────────────────────────────────────────────
+    def exportar(col, arquivo):
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o.name in col.all_objects and not o.name.startswith('_'))
+        bpy.ops.export_scene.gltf(filepath=os.path.join(SAIDA, arquivo), export_format='GLB', use_selection=True, export_yup=False,
+                                  export_apply=True, export_materials='EXPORT', export_vertex_color='NONE', export_normals=True,
+                                  export_texcoords=True, export_extras=True, export_copyright='RNCWEB', export_cameras=False, export_lights=False)
 
 
-bpy.context.scene['copyright'] = 'RNCWEB'
-exportar(EXT, 'celular-exterior.glb')
-exportar(INT, 'celular-interno.glb')
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SAIDA, 'celular.blend'), compress=True)
+    bpy.context.scene['copyright'] = 'RNCWEB'
+    exportar(EXT, 'celular-exterior.glb')
+    exportar(INT, 'celular-interno.glb')
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SAIDA, 'celular.blend'), compress=True)
 
-tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('_'))
-print(f'RNCWEB · objetos {len(bpy.data.objects)} · triângulos (com instâncias) {tris}')
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('_'))
+    print(f'RNCWEB · objetos {len(bpy.data.objects)} · triângulos (com instâncias) {tris}')
 
-if RENDER:
+if __name__ == '__main__' and RENDER:
     exec(open(os.path.join(os.path.dirname(__file__), 'estudio.py')).read())

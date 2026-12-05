@@ -5,6 +5,14 @@ import bmesh
 from mathutils import Vector, Matrix
 
 MATERIAIS = {}
+# o filme no Cycles pede curvas mais finas que o GLB do navegador: multiplica segmentos e biséis
+DETALHE = 1
+# pontos de extensão do modelo (o filme troca a lente simples por uma com elementos internos)
+GANCHOS = {}
+
+
+def _seg(n):
+    return max(n, round(n * DETALHE))
 
 
 def cena_limpa():
@@ -78,6 +86,7 @@ def objeto(nome, bm, mat, col, pai=None, angulo=32, malha=None):
 
 
 def contorno(l, a, r, seg=10):
+    seg = _seg(seg)
     r = max(1e-4, min(r, l / 2 - 1e-4, a / 2 - 1e-4))
     pts = []
     for cx, cy, a0 in ((l / 2 - r, a / 2 - r, 0), (-l / 2 + r, a / 2 - r, 90), (-l / 2 + r, -a / 2 + r, 180), (l / 2 - r, -a / 2 + r, 270)):
@@ -98,6 +107,7 @@ def _arestas(bm, laco):
 
 def prisma(l, a, prof, r, bisel=0.0, seg=10, segb=2, x=0.0, y=0.0, z=0.0, so_topo=False):
     """retângulo arredondado extrudado em z, com bisel nas arestas das tampas"""
+    segb = _seg(segb)
     bm = bmesh.new()
     pts = contorno(l, a, r, seg)
     vb = _laco(bm, pts, z - prof / 2, x, y)
@@ -116,6 +126,7 @@ def prisma(l, a, prof, r, bisel=0.0, seg=10, segb=2, x=0.0, y=0.0, z=0.0, so_top
 
 def anel(l, a, r, parede, prof, bisel_ext=0.0, bisel_int=0.0, seg=12, segb=3, z=0.0):
     """moldura: anel de retângulos arredondados concêntricos"""
+    segb = _seg(segb)
     bm = bmesh.new()
     po = contorno(l, a, r, seg)
     pi = contorno(l - 2 * parede, a - 2 * parede, max(r - parede, 0.01), seg)
@@ -136,6 +147,7 @@ def anel(l, a, r, parede, prof, bisel_ext=0.0, bisel_int=0.0, seg=12, segb=3, z=
 
 
 def caixa(lx, ly, lz, raio=0.0, x=0.0, y=0.0, z=0.0, segb=2):
+    segb = _seg(segb)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((lx, ly, lz, 1)))
     if raio > 0:
@@ -144,6 +156,8 @@ def caixa(lx, ly, lz, raio=0.0, x=0.0, y=0.0, z=0.0, segb=2):
 
 
 def cilindro(raio, prof, seg=32, x=0.0, y=0.0, z=0.0, bisel=0.0, segb=2, eixo='Z', raio2=None):
+    seg = _seg(seg)
+    segb = _seg(segb)
     bm = bmesh.new()
     giro = {'Z': Matrix.Identity(4), 'X': Matrix.Rotation(math.pi / 2, 4, 'Y'), 'Y': Matrix.Rotation(math.pi / 2, 4, 'X')}[eixo]
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=raio, radius2=raio if raio2 is None else raio2, depth=prof,
@@ -156,6 +170,7 @@ def cilindro(raio, prof, seg=32, x=0.0, y=0.0, z=0.0, bisel=0.0, segb=2, eixo='Z
 
 
 def toro(raio, espessura, seg=48, segt=8, x=0.0, y=0.0, z=0.0):
+    seg, segt = _seg(seg), _seg(segt)
     bm = bmesh.new()
     aneis = []
     for i in range(seg):
@@ -173,6 +188,7 @@ def toro(raio, espessura, seg=48, segt=8, x=0.0, y=0.0, z=0.0):
 
 def coroa(r_int, r_ext, prof, seg=48, x=0.0, y=0.0, z=0.0, a0=0.0, a1=2 * math.pi):
     """anel plano (ou arco) com espessura"""
+    seg = _seg(seg)
     bm = bmesh.new()
     fechado = abs(a1 - a0 - 2 * math.pi) < 1e-6
     n = seg if fechado else seg + 1
