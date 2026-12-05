@@ -18,8 +18,8 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "lint": "eslint .",
-    "test": "node --test tests/unidade/ && playwright test",
-    "test:unidade": "node --test tests/unidade/",
+    "test": "node --test \"tests/unidade/*.test.js\" && playwright test",
+    "test:unidade": "node --test \"tests/unidade/*.test.js\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

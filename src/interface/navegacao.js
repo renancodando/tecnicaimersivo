@@ -46,9 +46,11 @@ export function iniciarNavegacao() {
   atualizar();
 }
 
-export function rolarPara(destino, imediato = false) {
+// foco só acompanha a navegação pedida pelo usuário; posicionamento inicial não rouba o Tab
+export function rolarPara(destino, imediato = false, focar = true) {
   const y = destino.getBoundingClientRect().top + scrollY - (destino.id === 'contato' || destino.id === 'catalogo' ? 20 : 0);
   scrollTo({ top: y, behavior: imediato || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (!focar) return;
   const foco = destino.querySelector('h1, h2') || destino;
   foco.setAttribute('tabindex', '-1');
   setTimeout(() => foco.focus({ preventScroll: true }), imediato ? 0 : 700);

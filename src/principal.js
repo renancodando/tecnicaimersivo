@@ -45,7 +45,7 @@ const intro = criarIntro({ aoTerminar: terminarIntro });
 function terminarIntro() {
   corpo.classList.remove('intro-ativa');
   experiencia?.fimDaIntro();
-  rolarPara(hero, true);
+  rolarPara(hero, true, false);
   chegada = 0;
 }
 
@@ -112,8 +112,8 @@ async function ativarReserva() {
 async function iniciar() {
   medir();
   if (tocarIntro) scrollTo(0, 0);
-  else if (!location.hash || location.hash === '#inicio') rolarPara(hero, true);
-  else { const alvo = document.querySelector(location.hash); if (alvo) rolarPara(alvo, true); }
+  else if (!location.hash || location.hash === '#inicio') rolarPara(hero, true, false);
+  else { const alvo = document.querySelector(location.hash); if (alvo) rolarPara(alvo, true, false); }
   requestAnimationFrame(quadro);
   await carregarCena();
   if (tocarIntro && experiencia) intro.comecar(performance.now());
