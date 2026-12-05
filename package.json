@@ -1,0 +1,24 @@
+{
+  "name": "rncweb-tecnica-imersiva",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "author": "RNCWEB",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "lint": "node tests/lint.js",
+    "test": "node --test tests/unit.test.js && playwright test"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "5.2.8",
+    "@fontsource/dm-sans": "5.2.8",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "lighthouse": "12.8.2",
+    "vite": "7.2.2"
+  }
+}

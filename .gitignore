@@ -1,0 +1,17 @@
+# RNCWEB
+node_modules/
+dist/
+.vite/
+.vs/
+bin/
+obj/
+.vercel/
+.env*
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+coverage/
