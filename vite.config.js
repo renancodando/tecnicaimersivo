@@ -1,5 +1,6 @@
 /*! RNCWEB · build estático: pré-renderiza o conteúdo comercial e assina cada arquivo gerado */
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import { blocosPreRenderizados } from './src/interface/modelos-html.js';
 import { negocio } from './src/dados/negocio.js';
 
@@ -32,6 +33,8 @@ function rncweb() {
 
 export default defineConfig({
   plugins: [rncweb()],
+  // O preview usado pelos testes reproduz a CSP real de produção.
+  preview: { headers: Object.fromEntries(JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')).headers[0].headers.map(({ key, value }) => [key, value])) },
   build: {
     target: 'es2020',
     cssCodeSplit: true,
