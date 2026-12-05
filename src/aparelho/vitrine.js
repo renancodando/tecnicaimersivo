@@ -6,10 +6,10 @@ import { Y_PISO } from '../fluido/piso.js';
 import { limitar, misturar, suave } from '../utilitarios/matematica.js';
 
 const VAGAS = [
-  { forma: 'coluna', cor: '#cbb9a6', sx: 0.44, sy: -0.02, sxR: 0.1, syR: -0.42, prof: 13, tam: 0.44, tamR: 0.27, ry: -0.5 },
-  { forma: 'placa', cor: '#2d3135', sx: 0.69, sy: -0.06, sxR: 0.5, syR: -0.44, prof: 14.5, tam: 0.4, tamR: 0.25, ry: -0.7 },
-  { forma: 'disco', cor: '#7c4f33', sx: 0.9, sy: -0.1, sxR: 0.86, syR: -0.46, prof: 16, tam: 0.36, tamR: 0.23, ry: -0.85 },
-  { forma: 'prisma', cor: '#e6dfd6', sx: -0.2, sy: -0.12, sxR: -0.8, syR: -0.47, prof: 15.5, tam: 0.36, tamR: 0.23, ry: 0.6 },
+  { forma: 'coluna', cor: '#cbb9a6', sx: 0.45, sy: -0.06, sxR: 0.12, syR: -0.42, prof: 12.5, tam: 0.39, tamR: 0.27, ry: 2.65 },
+  { forma: 'placa', cor: '#2d3135', sx: 0.66, sy: -0.09, sxR: 0.52, syR: -0.44, prof: 14, tam: 0.37, tamR: 0.25, ry: -0.55 },
+  { forma: 'disco', cor: '#7c4f33', sx: 0.86, sy: -0.11, sxR: 0.86, syR: -0.46, prof: 15.5, tam: 0.34, tamR: 0.23, ry: 3.6 },
+  { forma: 'prisma', cor: '#e6dfd6', sx: 0.05, sy: -0.1, sxR: -0.78, syR: -0.47, prof: 17, tam: 0.3, tamR: 0.23, ry: 2.3 },
 ];
 
 export function criarVitrine({ uniformesComuns }) {

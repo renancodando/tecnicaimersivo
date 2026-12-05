@@ -46,9 +46,10 @@ export function materialTela(uniformesComuns, unif = dissolucao) {
         vec2 q = vUv;
         float t = uTempo * 0.22;
         float campo = sin(q.y * 2.3 + sin(q.x * 3.1 + t) * 1.4 + ruido2(q * 1.3 + t) * 2.0 - t * 2.0);
-        float fio = smoothstep(0.86, 1.0, campo) + 0.35 * smoothstep(0.97, 1.0, sin(q.y * 6.0 - q.x * 2.0 + t * 3.0));
-        vec3 cor = vec3(0.004, 0.0035, 0.0035) + vec3(0.85, 0.30, 0.08) * fio * 0.22 * uLigada;
-        cor += vec3(0.03, 0.017, 0.01) * (1.0 - abs(q.y) / 1.5) * uLigada;
+        // tela em repouso: brilho cobre difuso que respira, sem desenho literal
+        float fio = smoothstep(0.55, 1.0, campo) * 0.6 + 0.4 * smoothstep(0.2, 1.0, ruido2(q * 0.9 - t));
+        vec3 cor = vec3(0.004, 0.0035, 0.0035) + vec3(0.75, 0.27, 0.07) * fio * fio * 0.09 * uLigada;
+        cor += vec3(0.035, 0.02, 0.012) * smoothstep(1.6, -0.6, q.y) * uLigada;
         gl_FragColor = vec4(cor, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -65,11 +65,12 @@ float escultura(vec3 p) {
 
 float logo(vec3 p) {
   vec3 q = p - uLogo.xyz;
-  q.y += uLogoTam.y * (1.0 - uLogo.w) * 1.15;
   vec2 uv = vec2(q.x / uLogoTam.x + 0.5, q.y / uLogoTam.y);
   vec2 fora = max(abs(uv - 0.5) - 0.5, 0.0) * uLogoTam.xy;
   float d2 = texture2D(uLogoSdf, clamp(vec2(uv.x, 1.0 - uv.y), 0.0, 1.0)).r * uLogoTam.z + length(fora);
-  d2 += (ruido3(q * 4.0 / uLogoTam.y + uTempo * 0.4) - 0.5) * uLogoTam.y * 0.12 * (1.0 - uLogo.w);
+  // começa como massa disforme e se resolve nas letras
+  d2 += (ruido3(q * 2.5 / uLogoTam.y + uTempo * 0.35) - 0.45) * uLogoTam.y * 0.55 * (1.0 - uLogo.w);
+  d2 -= uLogoTam.y * 0.08 * (1.0 - uLogo.w);
   return extrusao(d2, q.z, uLogoTam.y * 0.08, uLogoTam.y * 0.035);
 }
 
@@ -201,12 +202,6 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
     caixaMin.min({ x: x - r, y: y - r, z: z - r }); caixaMax.max({ x: x + r, y: y + r, z: z + r });
   }
 
-  function pontoNoPiso(sx, sy, camera, saida) {
-    raio.set(sx, sy, 0.5).unproject(camera).sub(camera.position).normalize();
-    const k = raio.y < -0.02 ? (Y_PISO - camera.position.y) / raio.y : 9;
-    return saida.copy(camera.position).addScaledVector(raio, Math.min(k, 14));
-  }
-
   function atualizarLogo(e, camera) {
     if (e.logo <= 0 || !elementoLogo) { u.uLogo.value.w = 0; return; }
     if (!logo) {
@@ -218,16 +213,18 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
     const sx = ((ret.left + ret.width / 2) / innerWidth) * 2 - 1;
     const syBase = 1 - ((ret.top + ret.height * 0.86) / innerHeight) * 2;
     const syTopo = 1 - ((ret.top + ret.height * 0.18) / innerHeight) * 2;
-    pontoNoPiso(sx, syBase, camera, alvo);
-    const dist = alvo.distanceTo(camera.position);
+    // letras em pé, flutuando à frente do fundo marfim, exatamente sobre o espaço reservado no rodapé
+    const dist = 9;
+    raio.set(sx, syBase, 0.5).unproject(camera).sub(camera.position).normalize();
+    alvo.copy(camera.position).addScaledVector(raio, dist);
     const alturaVis = rig ? rig.alturaVisivel(dist) : dist * 0.53;
     let H = ((syTopo - syBase) / 2) * alturaVis;
     let L = H * logo.proporcao;
     const larguraMax = ((ret.width / innerWidth) * alturaVis * (innerWidth / innerHeight)) * 0.92;
     if (L > larguraMax) { H *= larguraMax / L; L = larguraMax; }
-    u.uLogo.value.set(alvo.x, Y_PISO, alvo.z, suave(e.logo));
+    u.uLogo.value.set(alvo.x, alvo.y, alvo.z, suave(e.logo));
     u.uLogoTam.value.set(L, H, L / logo.largura);
-    incluir(alvo.x, Y_PISO + H * 0.5, alvo.z, Math.max(L, H) * 0.62);
+    incluir(alvo.x, alvo.y + H * 0.5, alvo.z, Math.max(L, H) * 0.62);
   }
 
   return {
