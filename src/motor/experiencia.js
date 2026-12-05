@@ -21,6 +21,8 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   const sondagem = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
   if (!sondagem) throw new Error('WebGL 2 indisponível');
   const perfil = perfilDoDispositivo(sondagem);
+  // GPU emulada na CPU trava a página inteira com raymarch: a arte estática entrega mais (?qualidade= força o 3D para testes)
+  if (perfil.software && !new URLSearchParams(location.search).has('qualidade')) throw new Error(`renderizador por software (${perfil.gpu})`);
   let qualidade = NIVEIS[nivelInicial(perfil, reduzido)];
 
   const renderizador = new THREE.WebGLRenderer({ canvas, context: sondagem, alpha: true, premultipliedAlpha: true });

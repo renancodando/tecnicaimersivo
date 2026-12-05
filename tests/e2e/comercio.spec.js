@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('rncweb-intro-vista', '1'));
-  await page.goto('/#catalogo');
+  await page.goto('/?qualidade=low#catalogo');
 });
 
 test('filtros, estado vazio e limpar filtros', async ({ page }) => {

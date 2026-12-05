@@ -85,8 +85,12 @@ function quadro(agora) {
   experiencia?.quadro(t, dt, agora);
 }
 
+// o 3D só entra depois do primeiro conteúdo pintado e de uma janela ociosa: o texto nunca espera o WebGL
+const ocioso = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 120)));
+
 async function carregarCena() {
   if (!suportaWebGL2()) return ativarReserva();
+  await ocioso();
   try {
     const { criarExperiencia } = await import('./motor/experiencia.js');
     experiencia = await criarExperiencia({

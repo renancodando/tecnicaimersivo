@@ -229,6 +229,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 @media (min-width: 2200px) {
   :root { --titulo: clamp(8.6rem, 5.4vw, 13rem); }
+  /* em 4K os tetos em px deixavam o texto miúdo perto de um aparelho enorme: escala tudo pela largura */
+  .versalete { font-size: .64vw; max-width: 36em; }
+  .menu a, .lista-versalete li { font-size: .5vw; }
+  .marca { font-size: 1.5vw; }
+  .botao { font-size: .48vw; }
+  .nota, .servico, .rotulo, .rotulo-pequeno { font-size: .44vw; }
+  .campo input, .campo select, .campo textarea, .campo span, .produto, .acessorio, .pergunta-botao { font-size: .56vw; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

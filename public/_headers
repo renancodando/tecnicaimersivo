@@ -1,5 +1,6 @@
 # RNCWEB — cabeçalhos para Cloudflare Pages (a Vercel usa vercel.json)
 /*
+  X-Autoria: RNCWEB
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
