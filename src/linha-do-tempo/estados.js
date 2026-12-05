@@ -3,24 +3,24 @@ import { interpolarQuadros, passo, limitar, entradaSaidaCubica } from '../utilit
 
 // sx/sy: âncora na tela (-1..1), tam: fração da altura visível ocupada pelo aparelho. "R" = composição retrato
 const POSE = [
-  { t: 2.0, sx: 0.44, sy: -0.13, tam: 0.66, sxR: 0.05, syR: -0.36, tamR: 0.4, rx: -0.18, ry: -0.5, rz: -0.34, prof: 10 },
-  { t: 3.0, sx: 0.43, sy: -0.06, tam: 0.7, sxR: 0.08, syR: -0.3, tamR: 0.44, rx: 0.1, ry: -0.42, rz: -0.36, prof: 10 },
-  { t: 3.55, sx: 0.42, sy: -0.04, tam: 0.7, sxR: 0.08, syR: -0.3, tamR: 0.44, rx: 0.06, ry: 0.35, rz: -0.28, prof: 10 },
-  { t: 4.25, sx: 0.34, sy: -0.06, tam: 0.42, sxR: 0.04, syR: -0.4, tamR: 0.3, rx: -1.02, ry: 0.0, rz: 0.42, prof: 10, curva: entradaSaidaCubica },
-  { t: 4.85, sx: 0.36, sy: -0.04, tam: 0.42, sxR: 0.04, syR: -0.4, tamR: 0.3, rx: -1.08, ry: 0.0, rz: 0.48, prof: 10 },
-  { t: 5.35, sx: 0.64, sy: -0.52, tam: 1.45, sxR: 0.3, syR: -0.6, tamR: 1.1, rx: -0.78, ry: 0.0, rz: 0.62, prof: 10, curva: entradaSaidaCubica },
-  { t: 5.85, sx: 0.68, sy: -0.58, tam: 1.6, sxR: 0.34, syR: -0.66, tamR: 1.25, rx: -0.74, ry: 0.0, rz: 0.66, prof: 10 },
-  { t: 6.35, sx: 0.36, sy: -0.06, tam: 0.44, sxR: 0.04, syR: -0.4, tamR: 0.3, rx: -1.0, ry: 0.0, rz: 0.4, prof: 10, curva: entradaSaidaCubica },
+  { t: 2.0, sx: 0.44, sy: -0.13, tam: 0.66, sxR: 0.1, syR: -0.5, tamR: 0.38, rx: -0.18, ry: -0.5, rz: -0.34, prof: 10 },
+  { t: 3.0, sx: 0.43, sy: -0.06, tam: 0.7, sxR: 0.14, syR: -0.5, tamR: 0.4, rx: 0.1, ry: -0.42, rz: -0.36, prof: 10 },
+  { t: 3.55, sx: 0.42, sy: -0.04, tam: 0.7, sxR: 0.14, syR: -0.5, tamR: 0.4, rx: 0.06, ry: 0.35, rz: -0.28, prof: 10 },
+  { t: 4.25, sx: 0.34, sy: -0.06, tam: 0.42, sxR: 0.04, syR: -0.52, tamR: 0.3, rx: -1.02, ry: 0.0, rz: 0.42, prof: 10, curva: entradaSaidaCubica },
+  { t: 4.85, sx: 0.36, sy: -0.04, tam: 0.42, sxR: 0.04, syR: -0.52, tamR: 0.3, rx: -1.08, ry: 0.0, rz: 0.48, prof: 10 },
+  { t: 5.35, sx: 0.64, sy: -0.52, tam: 1.45, sxR: 0.4, syR: -0.78, tamR: 1.0, rx: -0.78, ry: 0.0, rz: 0.62, prof: 10, curva: entradaSaidaCubica },
+  { t: 5.85, sx: 0.68, sy: -0.58, tam: 1.6, sxR: 0.42, syR: -0.82, tamR: 1.1, rx: -0.74, ry: 0.0, rz: 0.66, prof: 10 },
+  { t: 6.35, sx: 0.36, sy: -0.06, tam: 0.44, sxR: 0.04, syR: -0.52, tamR: 0.3, rx: -1.0, ry: 0.0, rz: 0.4, prof: 10, curva: entradaSaidaCubica },
   { t: 6.9, sx: 0.4, sy: 0.0, tam: 0.66, sxR: 0.06, syR: -0.32, tamR: 0.42, rx: 0.08, ry: -0.3, rz: -0.24, prof: 10 },
   { t: 7.45, sx: 0.22, sy: -0.06, tam: 0.5, sxR: -0.34, syR: -0.34, tamR: 0.3, rx: 0.05, ry: 0.42, rz: 0.06, prof: 11.5 },
   { t: 8.0, sx: 0.22, sy: -0.06, tam: 0.5, sxR: -0.34, syR: -0.34, tamR: 0.3, rx: 0.05, ry: 0.42, rz: 0.06, prof: 11.5 },
   { t: 8.6, sx: 0.7, sy: -0.4, tam: 0.42, sxR: 0.4, syR: -0.62, tamR: 0.24, rx: 0.05, ry: 0.8, rz: 0.1, prof: 13 },
-  { t: 9.15, sx: 0.44, sy: -0.04, tam: 0.62, sxR: 0.1, syR: -0.4, tamR: 0.36, rx: 0.08, ry: 2.55, rz: -0.12, prof: 10 },
-  { t: 9.9, sx: 0.44, sy: -0.04, tam: 0.62, sxR: 0.1, syR: -0.4, tamR: 0.36, rx: 0.12, ry: 0.55, rz: -0.12, prof: 10 },
-  { t: 10.4, sx: 0.4, sy: 0.02, tam: 0.64, sxR: 0.1, syR: -0.38, tamR: 0.36, rx: 0.06, ry: -0.25, rz: -0.08, prof: 10 },
-  { t: 10.95, sx: 0.4, sy: 0.02, tam: 0.64, sxR: 0.1, syR: -0.38, tamR: 0.36, rx: 0.06, ry: 0.2, rz: -0.08, prof: 10 },
-  { t: 11.6, sx: 0.62, sy: -0.85, tam: 0.6, sxR: 0.2, syR: -0.95, tamR: 0.34, rx: 0.4, ry: 0.6, rz: 0.2, prof: 11 },
-  { t: 15, sx: 0.62, sy: -0.95, tam: 0.6, sxR: 0.2, syR: -1.0, tamR: 0.34, rx: 0.4, ry: 0.6, rz: 0.2, prof: 11 },
+  { t: 9.15, sx: 0.44, sy: -0.04, tam: 0.62, sxR: 0.56, syR: -0.6, tamR: 0.3, rx: 0.08, ry: 2.55, rz: -0.12, prof: 10 },
+  { t: 9.9, sx: 0.44, sy: -0.04, tam: 0.62, sxR: 0.56, syR: -0.6, tamR: 0.3, rx: 0.12, ry: 0.55, rz: -0.12, prof: 10 },
+  { t: 10.4, sx: 0.4, sy: 0.02, tam: 0.64, sxR: 0.56, syR: -0.6, tamR: 0.3, rx: 0.06, ry: -0.25, rz: -0.08, prof: 10 },
+  { t: 10.95, sx: 0.4, sy: 0.02, tam: 0.64, sxR: 0.56, syR: -0.6, tamR: 0.3, rx: 0.06, ry: 0.2, rz: -0.08, prof: 10 },
+  { t: 11.6, sx: 0.62, sy: -0.85, tam: 0.6, sxR: 0.55, syR: -0.95, tamR: 0.34, rx: 0.4, ry: 0.6, rz: 0.2, prof: 11 },
+  { t: 15, sx: 0.62, sy: -0.95, tam: 0.6, sxR: 0.55, syR: -1.0, tamR: 0.34, rx: 0.4, ry: 0.6, rz: 0.2, prof: 11 },
 ];
 
 export function estadoDaCena(t) {

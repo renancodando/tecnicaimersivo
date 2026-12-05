@@ -6,7 +6,7 @@ vec3 ambiente(vec3 d) {
   float y = d.y;
   vec3 ceu = mix(vec3(0.58, 0.50, 0.44), vec3(1.05, 0.97, 0.89), smoothstep(-0.02, 0.55, y));
   vec3 c = mix(vec3(0.010, 0.009, 0.008), ceu, smoothstep(-0.10, 0.06, y));
-  c += vec3(1.9, 1.72, 1.52) * smoothstep(0.90, 0.985, dot(d, normalize(vec3(-0.35, 0.82, 0.45))));
+  c += vec3(1.9, 1.72, 1.52) * smoothstep(0.955, 0.992, dot(d, normalize(vec3(-0.35, 0.82, 0.45))));
   float az = atan(d.x, d.z);
   float horizonte = exp(-pow((y - 0.045) / 0.03, 2.0)) * (0.55 + 0.45 * sin(az * 3.0 + 1.3));
   c += vec3(3.4, 1.28, 0.40) * horizonte;

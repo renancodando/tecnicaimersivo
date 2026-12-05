@@ -125,6 +125,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cap { position: absolute; inset: 0; opacity: var(--vis, 0); visibility: hidden; transition: none; }
 .cap.visivel { visibility: visible; }
 .cap .titulo, .cap .versalete, .cap .botao { transform: translateY(calc((1 - var(--vis, 0)) * 24px)); }
+.cap .titulo, .cap .versalete { text-shadow: 0 0 26px rgba(244, 232, 219, .9), 0 0 10px rgba(244, 232, 219, .75); }
 .titulo-central { text-align: center; }
 .cap-gota { display: grid; place-content: center; justify-items: center; padding-top: 32svh; }
 .cap-gota .titulo { font-size: clamp(2.6rem, 1rem + 5.4vw, 8.2rem); }
@@ -209,6 +210,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .lista-versalete { columns: 1; }
   .secao-narrativa { height: 200svh; }
   .secao-reparo { height: 260svh; }
+  .secao .coluna-texto { max-width: none; padding-right: var(--margem); }
+  /* dez serviços empilhados engoliam a tela: no celular viram uma fileira rolável */
+  .servicos-lista { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 4px; }
+  .servicos-lista::-webkit-scrollbar { display: none; }
+  .servicos-lista .servico { flex: none; scroll-snap-align: start; }
 }
 @media (max-width: 480px) {
   .lista-colunas { grid-template-columns: 1fr 1fr; gap: 0 1em; }

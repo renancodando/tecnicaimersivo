@@ -44,7 +44,9 @@ void main() {
   vec3 rf = reflect(-v, n);
   float nv = max(n.z, 0.0);
   float fres = 0.05 + 0.95 * pow(1.0 - nv, 5.0);
-  vec3 cor = vec3(0.006, 0.005, 0.0045) + ambiente(vec3(rf.x, rf.y, -rf.z * 0.6 + 0.4)) * fres;
+  vec3 refl = ambiente(vec3(rf.x, rf.y, -rf.z * 0.6 + 0.4));
+  refl *= 0.13 + 0.87 * smoothstep(1.1, 2.1, dot(refl, vec3(0.333)));
+  vec3 cor = vec3(0.006, 0.005, 0.0045) + refl * fres;
   cor += vec3(1.6, 0.78, 0.34) * pow(max(dot(rf, normalize(vec3(0.35, 0.55, 0.75))), 0.0), 160.0) * 1.8;
   cor += vec3(0.85, 0.32, 0.09) * 0.22 * smoothstep(0.6, 2.4, F) * pow(nv, 3.0) * clamp(0.6 - n.y * 2.0, 0.0, 1.0);
   cor = pow(aces(cor), vec3(1.0 / 2.2));

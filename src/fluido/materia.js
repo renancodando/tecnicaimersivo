@@ -249,7 +249,8 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
       u.uFillet.value = 0.3 * S;
 
       // 1) gota: nasce de um fio, cresce, o fio rompe, cai e toca o mar em t = 1
-      const yG = Math.max(raiz.position.y + 0.95 * S, Y_PISO + 1.9 * S);
+      // altura da gota ancorada na tela: acima do título em qualquer proporção
+      const yG = rig ? rig.pontoNaTela(0, 0.36 + 0.14 * rig.retrato, 10, alvo).y : raiz.position.y + 0.95 * S;
       let R = S * (0.05 + 0.17 * passo(0, 0.35, t) + 0.3 * passo(0.3, 0.84, t)) * (1 - passo(1.0, 1.07, t));
       const queda = passo(0.86, 1.0, t) ** 1.6;
       const yC = yG + (Y_PISO + R * 0.55 - yG) * queda;
