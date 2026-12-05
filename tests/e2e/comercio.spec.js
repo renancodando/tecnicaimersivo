@@ -33,10 +33,27 @@ test('comparador aceita até três aparelhos e abre a tabela', async ({ page }) 
   await expect(page.locator('#dialogo')).toBeHidden();
 });
 
-test('consultar um aparelho preenche o orçamento', async ({ page }) => {
-  await page.locator('#produtos [data-consultar]').first().click();
-  await expect(page.locator('#orcamento [name="servico"]')).toHaveValue('Compra de aparelho');
-  await expect(page.locator('#orcamento [name="modelo"]')).not.toHaveValue('');
+test('pedido de aparelho leva modelo, armazenamento, cor e valor ao WhatsApp oficial', async ({ page }) => {
+  const item = page.locator('#produtos .produto').filter({ has: page.locator('[data-capacidade="1"]') }).first();
+  await item.locator('[data-capacidade="1"]').click();
+  await item.locator('[data-cor="1"]').click();
+  const href = await item.locator('[data-whats-produto]').getAttribute('href');
+  expect(href).toMatch(/^https:\/\/wa\.me\/5528992745086\?text=/);
+  const texto = decodeURIComponent(href.split('text=')[1]);
+  const cor = await item.locator('.cor-nome').textContent();
+  const gb = await item.locator('[data-capacidade="1"]').textContent();
+  expect(texto).toContain(cor);
+  expect(texto).toContain(gb);
+  expect(texto).toContain(await item.locator('.preco-valor').textContent());
+});
+
+test('pedido de acessório leva quantidade e aparelho compatível', async ({ page }) => {
+  await page.locator('#compat-marca').selectOption('Samsung');
+  const item = page.locator('#lista-acessorios li:visible').first();
+  await item.locator('[data-quantidade]').fill('3');
+  const href = decodeURIComponent((await item.locator('[data-whats-acessorio]').getAttribute('href')).split('text=')[1]);
+  expect(href).toContain('*Quantidade:* 3');
+  expect(href).toContain('Samsung');
 });
 
 test('compatibilidade de acessórios filtra por marca', async ({ page }) => {
@@ -55,7 +72,7 @@ test('dúvidas em acordeão acessível', async ({ page }) => {
   await expect(botao).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('orçamento valida, sanitiza e gera a mensagem em estado demonstrativo', async ({ page }) => {
+test('orçamento valida, sanitiza e abre o WhatsApp oficial com os dados', async ({ page, context }) => {
   const form = page.locator('#orcamento');
   await form.getByRole('button', { name: /Gerar mensagem/ }).click();
   await expect(form.locator('[name="nome"]')).toHaveAttribute('aria-invalid', 'true');
@@ -64,8 +81,13 @@ test('orçamento valida, sanitiza e gera a mensagem em estado demonstrativo', as
   await form.locator('[name="modelo"]').fill('S23');
   await form.locator('[name="servico"]').selectOption({ index: 1 });
   await form.locator('[name="problema"]').selectOption({ index: 1 });
+  const aba = context.waitForEvent('page');
   await form.getByRole('button', { name: /Gerar mensagem/ }).click();
+  const url = decodeURIComponent((await aba).url());
+  expect(url).toContain('5528992745086');
+  expect(url).toContain('S23');
+  expect(url).not.toContain('<b>');
   const saida = page.locator('#orcamento-saida');
-  await expect(saida).toContainText('S23');
+  await expect(saida).toContainText('+55 (28) 99274-5086');
   await expect(saida.locator('b:text("Teste")')).toHaveCount(0);
 });

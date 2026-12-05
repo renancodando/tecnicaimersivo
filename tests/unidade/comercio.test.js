@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { produtos, filtrarProdutos, formatarPreco, precoMinimo } from '../../src/dados/produtos.js';
-import { limparTexto, numeroValido, linkWhatsApp, montarMensagem } from '../../src/utilitarios/whatsapp.js';
+import { limparTexto, numeroValido, linkWhatsApp, montarMensagem, mensagemProduto, mensagemAcessorio } from '../../src/utilitarios/whatsapp.js';
+import { negocio } from '../../src/dados/negocio.js';
 import { validarOrcamento, mensagemOrcamento } from '../../src/interface/orcamento.js';
 import { escapar } from '../../src/interface/modelos-html.js';
 import { criarGotas, calcularImpactos } from '../../src/fluido/simulacao.js';
@@ -60,4 +61,12 @@ test('explosão balística é a mesma a cada execução', () => {
   const b = calcularImpactos(criarGotas(12), [0, 0.12, 0], 0);
   assert.deepEqual(a, b);
   assert.ok(a.every((g) => g.impacto > 0 && g.impacto < 4));
+});
+
+test('número oficial e mensagens contextualizadas', () => {
+  assert.equal(numeroValido(negocio.whatsapp), '5528992745086');
+  const m = mensagemProduto({ marca: 'Apple', nome: 'iPhone 15', condicao: 'Novo' }, { armazenamento: 256, cor: 'Azul', preco: 4999, parcelas: 10 });
+  for (const parte of ['Apple iPhone 15', '256 GB', 'Azul', 'Novo', '4.999', '10×']) assert.ok(m.includes(parte), parte);
+  const a = mensagemAcessorio({ nome: 'Capinhas', categoria: 'Proteção', preco: 69 }, { quantidade: 2, compativel: 'Samsung' });
+  assert.ok(a.includes('*Quantidade:* 2') && a.includes('Samsung'));
 });

@@ -1,12 +1,14 @@
 /*! RNCWEB · HTML gerado a partir dos dados: o build pré-renderiza, o navegador reaproveita nos filtros */
 import { servicos, especialidades, etapas } from '../dados/servicos.js';
-import { produtos, marcas, capacidades, formatarPreco, precoMinimo } from '../dados/produtos.js';
+import { produtos, marcas, capacidades, formatarPreco } from '../dados/produtos.js';
 import { acessorios, avaliacoes, perguntas } from '../dados/conteudo.js';
+import { negocio } from '../dados/negocio.js';
+import { linkWhatsApp, mensagemProduto, mensagemAcessorio } from '../utilitarios/whatsapp.js';
 
 export const escapar = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const seta = '<svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg>';
+export const seta = '<svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg>';
 
 // silhueta procedural de cada família de aparelho — nada de foto, só geometria
 export function miniaturaSvg(forma, cor = '#1d1c1b') {
@@ -32,20 +34,31 @@ export const especialidadesHtml = () => especialidades.map((e) => `<li>${escapar
 export const etapasHtml = () =>
   etapas.map(([nome, texto], i) => `<li class="etapa" data-etapa="${i}"><span class="etapa-num">${String(i + 1).padStart(2, '0')}</span><b>${escapar(nome)}</b><span>${escapar(texto)}</span></li>`).join('');
 
+// link do WhatsApp sempre válido já no HTML pré-renderizado; a interface só troca o texto conforme a escolha
+export const linkProduto = (x, i = 0, cor = x.cores[0][0]) =>
+  linkWhatsApp(negocio.whatsapp, mensagemProduto(x, { armazenamento: x.armazenamento[i], cor, preco: x.preco[i], parcelas: negocio.parcelamento.vezes }));
+export const linkAcessorio = (a, quantidade = 1, compativel = '') =>
+  linkWhatsApp(negocio.whatsapp, mensagemAcessorio(a, { quantidade, compativel }));
+
+const atributosWhats = 'target="_blank" rel="noopener"';
+
 export function produtoHtml(x) {
   const cor = x.cores[0];
   const cores = x.cores.map(([nome, hex], i) =>
     `<button type="button" class="cor" style="--cor:${escapar(hex)}" data-cor="${i}" aria-pressed="${i === 0}" aria-label="Cor ${escapar(nome)}"></button>`).join('');
+  const capacidadesBotoes = x.armazenamento.map((g, i) =>
+    `<button type="button" class="capacidade" data-capacidade="${i}" aria-pressed="${i === 0}">${g} GB</button>`).join('');
   return `<li class="produto" data-id="${x.id}">` +
     `<div class="produto-figura" data-forma="${x.forma}">${miniaturaSvg(x.forma, cor[1])}</div>` +
     `<div class="produto-corpo"><p class="rotulo-pequeno">${escapar(x.marca)} · ${escapar(x.condicao)}${x.disponivel ? '' : ' · <span class="indisponivel">sob consulta</span>'}</p>` +
     `<h3 class="produto-nome">${escapar(x.nome)}</h3>` +
     `<p class="produto-cor"><span class="cores" role="group" aria-label="Cores">${cores}</span><span class="cor-nome">${escapar(cor[0])}</span></p>` +
-    `<p class="produto-preco"><span class="rotulo-pequeno">a partir de</span> ${formatarPreco(precoMinimo(x))}<span class="demo">demonstrativo</span></p>` +
-    `<p class="produto-specs">${x.armazenamento.map((g) => `${g} GB`).join(' · ')} — ${escapar(x.specs.tela)}</p>` +
+    `<p class="capacidades" role="group" aria-label="Armazenamento">${capacidadesBotoes}</p>` +
+    `<p class="produto-preco"><span class="preco-valor">${formatarPreco(x.preco[0])}</span><span class="demo">demonstrativo</span></p>` +
+    `<p class="produto-specs">${escapar(x.specs.tela)} · ${escapar(x.specs.chip)}</p>` +
     `<div class="produto-acoes"><button type="button" class="botao-texto" data-detalhes="${x.id}">Detalhes</button>` +
     `<label class="campo-marcar"><input type="checkbox" data-comparar="${x.id}"><span>Comparar</span></label>` +
-    `<a class="botao botao-pequeno" href="#contato" data-consultar="${x.id}">Consultar ${seta}</a></div></div></li>`;
+    `<a class="botao botao-pequeno" href="${escapar(linkProduto(x))}" ${atributosWhats} data-whats-produto="${x.id}">Pedir no WhatsApp ${seta}</a></div></div></li>`;
 }
 
 export const produtosHtml = (lista = produtos) => lista.map(produtoHtml).join('');
@@ -53,7 +66,8 @@ export const produtosHtml = (lista = produtos) => lista.map(produtoHtml).join(''
 export const acessorioHtml = (a) =>
   `<li class="acessorio" data-acessorio="${a.id}" data-compat="${a.compat.join(',')}"><p class="rotulo-pequeno">${escapar(a.categoria)}</p>` +
   `<h3>${escapar(a.nome)}</h3><p>${escapar(a.texto)}</p><p class="acessorio-rodape"><span>a partir de ${formatarPreco(a.preco)} <span class="demo">demonstrativo</span></span>` +
-  `<a class="botao-texto" href="#contato" data-consultar-acessorio="${a.id}">Consultar</a></p></li>`;
+  `<label class="quantidade"><span>Qtd.</span><input type="number" inputmode="numeric" min="1" max="20" value="1" data-quantidade="${a.id}"></label>` +
+  `<a class="botao-texto" href="${escapar(linkAcessorio(a))}" ${atributosWhats} data-whats-acessorio="${a.id}">Pedir</a></p></li>`;
 
 export const acessoriosHtml = () => acessorios.map(acessorioHtml).join('');
 

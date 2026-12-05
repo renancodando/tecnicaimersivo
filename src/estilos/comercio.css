@@ -47,3 +47,8 @@
   .secao-acessorios .coluna-texto, .secao-diferenciais .coluna-texto { max-height: calc(100svh - var(--topo) - 40px); overflow: auto; }
   .comparador-barra { border-radius: 18px; }
 }
+.capacidades { display: flex; flex-wrap: wrap; gap: 6px; margin: .5em 0 .2em; }
+.capacidade { min-height: 32px; padding: 0 12px; border: 1px solid rgba(28, 24, 21, .22); border-radius: 999px; background: transparent; font: 500 12px/1 var(--sans); letter-spacing: .08em; color: var(--texto); cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.capacidade[aria-pressed="true"] { border-color: var(--cobre); background: var(--cobre); color: #fff8f1; }
+.quantidade { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.quantidade input { width: 3.4em; min-height: 32px; padding: 0 6px; border: 1px solid rgba(28, 24, 21, .22); border-radius: 8px; background: transparent; font: inherit; text-align: center; }

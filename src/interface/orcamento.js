@@ -50,8 +50,10 @@ export function iniciarOrcamento() {
     if (primeiro) { form.elements[primeiro].focus(); return; }
     const mensagem = mensagemOrcamento(dados);
     const link = linkWhatsApp(negocio.whatsapp, mensagem);
+    // o envio acontece no gesto do usuário, então o navegador não bloqueia a nova aba
+    if (link) window.open(link, '_blank', 'noopener');
     saida.innerHTML = link
-      ? `<p>Mensagem pronta. Se o WhatsApp não abriu, <a href="${escapar(link)}" target="_blank" rel="noopener">toque aqui para enviar</a>.</p>`
+      ? `<p>Mensagem pronta para o WhatsApp ${escapar(negocio.whatsappExibicao)}. Se ele não abriu, <a href="${escapar(link)}" target="_blank" rel="noopener">toque aqui para enviar</a>.</p>`
       : `<p><b>Número de WhatsApp ainda não configurado</b> (estado demonstrativo). A mensagem foi gerada abaixo e pode ser copiada:</p><pre>${escapar(mensagem)}</pre><button type="button" class="botao-texto" data-copiar>Copiar mensagem</button>`;
     saida.querySelector('[data-copiar]')?.addEventListener('click', async (ev) => {
       try { await navigator.clipboard.writeText(mensagem); ev.target.textContent = 'Copiada'; } catch { ev.target.textContent = 'Selecione e copie o texto acima'; }
@@ -85,7 +87,7 @@ function preencherContato() {
   const dl = document.getElementById('dados-contato');
   const pendente = (t) => `<span class="pendente">${t}</span>`;
   const linhas = [
-    ['WhatsApp', estaConfigurado('whatsapp') ? escapar(negocio.whatsapp) : pendente('A configurar — demonstrativo')],
+    ['WhatsApp', estaConfigurado('whatsapp') ? `<a href="https://wa.me/${escapar(negocio.whatsapp)}" target="_blank" rel="noopener">${escapar(negocio.whatsappExibicao)}</a>` : pendente('A configurar — demonstrativo')],
     ['Endereço', estaConfigurado('endereco') ? escapar(`${negocio.endereco}${negocio.cidade ? ` · ${negocio.cidade}` : ''}`) : pendente('Localização configurável')],
     ['Horários', estaConfigurado('horarios') ? negocio.horarios.map(escapar).join('<br>') : pendente('Horários configuráveis')],
     ['Redes', estaConfigurado('redes') ? negocio.redes.map((r) => `<a href="${escapar(r.url)}" rel="noopener" target="_blank">${escapar(r.nome)}</a>`).join(' · ') : pendente('Redes sociais configuráveis')],

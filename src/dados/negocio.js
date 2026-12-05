@@ -1,7 +1,8 @@
 /*! RNCWEB · dados configuráveis da empresa — tudo vazio aparece como "demonstrativo" no site */
 export const negocio = {
   nome: 'RNCWEB',
-  whatsapp: '', // só dígitos com DDI e DDD, ex.: 5511999999999
+  whatsapp: '5528992745086', // só dígitos com DDI e DDD
+  whatsappExibicao: '+55 (28) 99274-5086',
   endereco: '',
   cidade: '',
   horarios: [],

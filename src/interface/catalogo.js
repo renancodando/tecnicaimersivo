@@ -1,9 +1,8 @@
 /*! RNCWEB · catálogo funcional: busca, filtros, cores, detalhes e comparação de até três */
 import { produtos, filtrarProdutos, formatarPreco, AVISO_DEMONSTRATIVO } from '../dados/produtos.js';
 import { negocio } from '../dados/negocio.js';
-import { produtosHtml, miniaturaSvg, escapar } from './modelos-html.js';
+import { produtosHtml, miniaturaSvg, escapar, linkProduto } from './modelos-html.js';
 import { abrirDialogo } from './dialogo.js';
-import { barramento } from '../nucleo/eventos.js';
 
 const MAX_COMPARAR = 3;
 
@@ -52,32 +51,32 @@ export function iniciarCatalogo() {
     atualizarComparador();
   });
 
+  // cor e armazenamento escolhidos seguem direto para a mensagem do WhatsApp
+  const atualizarItem = (item) => {
+    const p = porId(item.dataset.id);
+    const i = Number(item.querySelector('[data-capacidade][aria-pressed="true"]')?.dataset.capacidade ?? 0);
+    const cor = item.querySelector('.cor-nome').textContent;
+    item.querySelector('.preco-valor').textContent = formatarPreco(p.preco[i] ?? p.preco[0]);
+    item.querySelector('[data-whats-produto]').href = linkProduto(p, i, cor);
+  };
+
   lista.addEventListener('click', (e) => {
     const cor = e.target.closest('[data-cor]');
-    if (cor) {
-      const item = cor.closest('.produto');
+    const cap = e.target.closest('[data-capacidade]');
+    if (cor || cap) {
+      const item = (cor || cap).closest('.produto');
       const p = porId(item.dataset.id);
-      const [nome, hex] = p.cores[Number(cor.dataset.cor)];
-      item.querySelectorAll('[data-cor]').forEach((b) => b.setAttribute('aria-pressed', String(b === cor)));
-      item.querySelector('.cor-nome').textContent = nome;
-      item.querySelector('.produto-figura').innerHTML = miniaturaSvg(p.forma, hex);
+      if (cor) {
+        const [nome, hex] = p.cores[Number(cor.dataset.cor)];
+        item.querySelectorAll('[data-cor]').forEach((b) => b.setAttribute('aria-pressed', String(b === cor)));
+        item.querySelector('.cor-nome').textContent = nome;
+        item.querySelector('.produto-figura').innerHTML = miniaturaSvg(p.forma, hex);
+      } else item.querySelectorAll('[data-capacidade]').forEach((b) => b.setAttribute('aria-pressed', String(b === cap)));
+      atualizarItem(item);
       return;
     }
     const det = e.target.closest('[data-detalhes]');
     if (det) abrirDialogo(detalhesHtml(porId(det.dataset.detalhes)));
-    const consultar = e.target.closest('[data-consultar]');
-    if (consultar) {
-      const p = porId(consultar.dataset.consultar);
-      const cor = consultar.closest('.produto').querySelector('.cor-nome')?.textContent;
-      barramento.emitir('preencher-orcamento', { servico: 'Compra de aparelho', marca: p.marca, modelo: p.nome, descricao: `Interesse no ${p.nome} (${p.condicao}${cor ? `, ${cor}` : ''}).` });
-    }
-  });
-
-  document.getElementById('dialogo').addEventListener('click', (e) => {
-    const c = e.target.closest('[data-consultar-dialogo]');
-    if (!c) return;
-    const p = porId(c.dataset.consultarDialogo);
-    barramento.emitir('preencher-orcamento', { servico: 'Compra de aparelho', marca: p.marca, modelo: p.nome, descricao: `Interesse no ${p.nome} (${p.condicao}).` });
   });
 
   document.getElementById('comparador-abrir').addEventListener('click', () => {
@@ -105,7 +104,7 @@ function detalhesHtml(p) {
     `<div style="display:grid;grid-template-columns:120px 1fr;gap:24px;align-items:start;margin-top:12px"><div>${miniaturaSvg(p.forma, p.cores[0][1])}</div>` +
     `<table class="tabela"><tbody>${linhasSpecs(p).map(([k, v]) => `<tr><th scope="row">${k}</th><td>${escapar(v)}</td></tr>`).join('')}</tbody></table></div>` +
     `<p class="nota">${escapar(AVISO_DEMONSTRATIVO)} Parcelamento em até ${negocio.parcelamento.vezes}× demonstrativo.</p>` +
-    `<a class="botao botao-pequeno" href="#contato" data-consultar-dialogo="${p.id}" data-fechar>Consultar pelo WhatsApp</a>`;
+    `<a class="botao botao-pequeno" href="${escapar(linkProduto(p))}" target="_blank" rel="noopener">Pedir no WhatsApp</a>`;
 }
 
 function comparacaoHtml(itens) {

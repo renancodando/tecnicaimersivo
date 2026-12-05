@@ -31,3 +31,20 @@ export function linkWhatsApp(numero, mensagem) {
   if (!n) return '';
   return `https://wa.me/${n}?text=${encodeURIComponent(mensagem)}`;
 }
+
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+export function mensagemProduto(p, { armazenamento, cor, preco, parcelas }) {
+  return montarMensagem('Interesse em aparelho — RNCWEB', [
+    ['Modelo', `${p.marca} ${p.nome}`], ['Armazenamento', armazenamento ? `${armazenamento} GB` : ''], ['Cor', cor],
+    ['Condição', p.condicao], ['Valor anunciado', preco ? `${brl(preco)} à vista (demonstrativo)` : ''],
+    ['Parcelamento', parcelas ? `até ${parcelas}× no cartão, a confirmar` : ''], ['Pedido', 'Confirmar disponibilidade e condições'],
+  ]);
+}
+
+export function mensagemAcessorio(a, { quantidade, compativel }) {
+  return montarMensagem('Pedido de acessório — RNCWEB', [
+    ['Produto', a.nome], ['Categoria', a.categoria], ['Quantidade', String(quantidade || 1)],
+    ['Para o aparelho', compativel || 'A informar'], ['Valor de referência', `a partir de ${brl(a.preco)} (demonstrativo)`],
+  ]);
+}

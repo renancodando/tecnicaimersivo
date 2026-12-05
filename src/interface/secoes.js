@@ -2,9 +2,7 @@
 import { servicos } from '../dados/servicos.js';
 import { acessorios, AVISO_AVALIACOES } from '../dados/conteudo.js';
 import { barramento, estadoInterface } from '../nucleo/eventos.js';
-import { escapar } from './modelos-html.js';
-
-const seta = '<svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg>';
+import { escapar, seta, linkAcessorio } from './modelos-html.js';
 
 export function iniciarServicos() {
   const lista = document.querySelector('.servicos-lista');
@@ -27,16 +25,17 @@ export function iniciarServicos() {
 
 export function iniciarAcessorios() {
   const sel = document.getElementById('compat-marca');
-  const itens = [...document.querySelectorAll('[data-acessorio]')];
+  const lista = document.getElementById('lista-acessorios');
+  const itens = [...lista.querySelectorAll('[data-acessorio]')];
+  const atualizar = (li) => {
+    const a = acessorios.find((x) => x.id === li.dataset.acessorio);
+    const q = Math.min(20, Math.max(1, Math.round(Number(li.querySelector('[data-quantidade]').value) || 1)));
+    li.querySelector('[data-whats-acessorio]').href = linkAcessorio(a, q, sel.value);
+  };
   sel.addEventListener('change', () => {
-    itens.forEach((li) => { li.hidden = Boolean(sel.value) && !li.dataset.compat.split(',').includes(sel.value); });
+    itens.forEach((li) => { li.hidden = Boolean(sel.value) && !li.dataset.compat.split(',').includes(sel.value); atualizar(li); });
   });
-  document.getElementById('lista-acessorios').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-consultar-acessorio]');
-    if (!b) return;
-    const a = acessorios.find((x) => x.id === b.dataset.consultarAcessorio);
-    barramento.emitir('preencher-orcamento', { servico: 'Acessórios', marca: sel.value || '', descricao: `Consulta de ${a.nome.toLowerCase()}${sel.value ? ` compatíveis com ${sel.value}` : ''}.` });
-  });
+  lista.addEventListener('input', (e) => { const li = e.target.closest('[data-acessorio]'); if (li) atualizar(li); });
 }
 
 export function iniciarDepoimentos() {
