@@ -1,0 +1,12 @@
+{
+  "name": "RNCWEB — Assistência Técnica Imersiva",
+  "short_name": "RNCWEB",
+  "description": "Assistência técnica, celulares novos e seminovos e acessórios. Projeto RNCWEB.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4e8db",
+  "theme_color": "#f4e8db",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "rncweb": { "autor": "RNCWEB", "projeto": "Assistência Técnica Imersiva" }
+}

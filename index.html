@@ -1,2 +1,296 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="author" content="RNCWEB"><meta name="description" content="Explore a assistência técnica RNCWEB, conheça reparos de smartphones, compare novos e seminovos e consulte acessórios."><meta property="og:title" content="RNCWEB — Precisão que ganha forma"><meta property="og:description" content="Assistência técnica, smartphones e acessórios em uma experiência imersiva."><meta property="og:type" content="website"><meta name="theme-color" content="#f4e8db"><title>RNCWEB — Assistência técnica, celulares e acessórios</title><link rel="icon" href="/favicon.svg"></head><body><!--RNCWEB_SITE--><script type="module" src="/src/app.js"></script></body></html>
+<!--
+  RNCWEB — Assistência Técnica Imersiva
+  Autoria, direção de arte e engenharia: RNCWEB
+-->
+<html lang="pt-BR" data-autor="RNCWEB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RNCWEB — Assistência técnica, celulares e acessórios</title>
+  <meta name="description" content="Assistência técnica de smartphones com diagnóstico, microsoldagem e reparo de placa, além de celulares novos e seminovos e acessórios. RNCWEB.">
+  <meta name="author" content="RNCWEB">
+  <meta name="creator" content="RNCWEB">
+  <meta name="publisher" content="RNCWEB">
+  <meta name="copyright" content="RNCWEB">
+  <meta name="application-name" content="RNCWEB">
+  <meta name="designer" content="RNCWEB">
+  <meta name="theme-color" content="#f4e8db">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="RNCWEB">
+  <meta property="og:title" content="RNCWEB — Reparação técnica que devolve o movimento">
+  <meta property="og:description" content="Assistência técnica, smartphones novos e seminovos e acessórios em uma experiência imersiva.">
+  <meta name="twitter:card" content="summary">
+  <!--RNCWEB:canonical-->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fontes/newsreader-rncweb-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fontes/jost-rncweb-400.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"RNCWEB","inLanguage":"pt-BR","author":{"@type":"Organization","name":"RNCWEB"},"creator":{"@type":"Organization","name":"RNCWEB"}}</script>
+  <link rel="stylesheet" href="/src/estilos/principal.css">
+</head>
+<body class="intro-ativa">
+  <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+
+  <canvas id="cena" class="cena" aria-hidden="true" data-rncweb="cena"></canvas>
+  <div class="arte-reserva" id="arte-reserva" aria-hidden="true"></div>
+
+  <header class="topo" id="topo">
+    <a class="marca" href="#inicio" aria-label="RNCWEB, voltar ao início">
+      <svg class="marca-arco" viewBox="0 0 64 14" aria-hidden="true"><path d="M2 12.6C14 3.4 33 -.4 62 3.1 40 2.4 21 5.6 2 12.6Z"/></svg>
+      <span class="marca-rnc">RNC</span><span class="marca-web">WEB</span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Navegação principal">
+      <ol>
+        <li><a href="#assistencia" data-secao="assistencia"><span class="menu-num">01</span>Assistência</a></li>
+        <li><a href="#celulares" data-secao="celulares"><span class="menu-num">02</span>Celulares</a></li>
+        <li><a href="#acessorios" data-secao="acessorios"><span class="menu-num">03</span>Acessórios</a></li>
+        <li><a href="#sobre" data-secao="sobre"><span class="menu-num">04</span>Sobre</a></li>
+        <li><a href="#contato" data-secao="contato"><span class="menu-num">05</span>Contato</a></li>
+      </ol>
+      <a class="menu-orcamento" href="#contato" data-orcamento>Orçamento</a>
+    </nav>
+    <button class="menu-botao" id="menu-botao" type="button" aria-expanded="false" aria-controls="menu">
+      <span class="menu-botao-texto">Menu</span><span class="menu-botao-icone" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <!-- 01–03: a introdução automática acontece aqui; depois, o scroll assume -->
+    <div class="abertura" id="abertura">
+      <div class="abertura-quadro">
+        <section class="cap cap-gota" data-capitulo="0" aria-labelledby="titulo-gota">
+          <span class="fio-lateral" aria-hidden="true"></span>
+          <h1 id="titulo-gota" class="titulo titulo-central">Reparação técnica <span class="quebra">que devolve o <em>movimento.</em></span></h1>
+          <a class="botao" href="#contato" data-orcamento="Reparo">Solicitar reparo <svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></a>
+        </section>
+        <section class="cap cap-explosao" data-capitulo="1" aria-labelledby="titulo-explosao">
+          <span class="fio-lateral" aria-hidden="true"></span>
+          <h2 id="titulo-explosao" class="titulo titulo-central">Quando a <em>matéria</em> <span class="quebra">toma conta<b>.</b></span></h2>
+          <p class="versalete">Tecnologia em constante transformação.</p>
+        </section>
+        <section class="cap cap-forma" data-capitulo="2" aria-labelledby="titulo-forma">
+          <span class="fio-lateral" aria-hidden="true"></span>
+          <div class="coluna-texto">
+            <h2 id="titulo-forma" class="titulo">Da matéria à <span class="quebra"><em>estrutura.</em></span></h2>
+            <p class="versalete">Precisão em cada componente. <span class="quebra">Cuidado em cada reparo.</span></p>
+          </div>
+        </section>
+        <a class="indicador" href="#inicio" aria-label="Explorar a página"><i></i><svg viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1l6 6 6-6"/></svg></a>
+      </div>
+    </div>
+
+    <section class="secao secao-hero" id="inicio" data-capitulo="3" aria-labelledby="titulo-hero">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-hero" class="titulo">Precisão que <span class="quebra">ganha <em>forma.</em></span></h2>
+          <p class="versalete">Assistência técnica especializada, celulares novos e seminovos e acessórios para acompanhar sua rotina.</p>
+          <div class="acoes">
+            <a class="botao" href="#contato" data-orcamento>Solicitar orçamento <svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></a>
+            <a class="botao botao-escuro" href="#celulares">Conhecer a loja</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-reparo" id="assistencia" data-capitulo="4" aria-labelledby="titulo-reparo">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-reparo" class="titulo">Por dentro <span class="quebra"><em>do reparo.</em></span></h2>
+          <p class="versalete">Cada componente, recuperado com precisão e expertise.</p>
+          <div class="servicos" id="servicos">
+            <ul class="servicos-lista" role="list"><!--RNCWEB:servicos--></ul>
+            <div class="servico-detalhe" id="servico-detalhe" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="rotulos" id="rotulos" aria-hidden="true">
+          <svg class="rotulos-linhas" id="rotulos-linhas"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-precisao" id="precisao" data-capitulo="5" aria-labelledby="titulo-precisao">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-precisao" class="titulo">Onde a precisão <span class="quebra">decide <em>tudo.</em></span></h2>
+          <ul class="lista-versalete"><!--RNCWEB:especialidades--></ul>
+          <a class="botao" href="#contato" data-orcamento="Avaliação técnica">Solicitar avaliação técnica <svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-reconstrucao" id="reconstrucao" data-capitulo="6" aria-labelledby="titulo-reconstrucao">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-reconstrucao" class="titulo">Tudo volta ao <span class="quebra">seu <em>lugar.</em></span></h2>
+          <p class="versalete">Transparência em cada etapa do reparo.</p>
+          <ol class="etapas" id="etapas"><!--RNCWEB:etapas--></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-loja" id="celulares" data-capitulo="7" aria-labelledby="titulo-loja">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-loja" class="titulo">Sua próxima <span class="quebra"><em>tecnologia.</em></span></h2>
+          <p class="versalete">Encontre o smartphone que acompanha seu ritmo.</p>
+          <ul class="lista-colunas">
+            <li>Celulares novos</li><li>Seminovos revisados</li><li>Apple · Samsung</li><li>Motorola · Xiaomi</li>
+            <li>À vista no Pix</li><li>Parcelado no cartão<sup>*</sup></li>
+          </ul>
+          <a class="botao" href="#catalogo">Explorar celulares <svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></a>
+          <p class="nota" id="nota-parcelamento"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-conteudo secao-catalogo" id="catalogo" data-capitulo="8" aria-labelledby="titulo-catalogo">
+      <div class="largura">
+        <header class="cabeca">
+          <h2 id="titulo-catalogo" class="titulo">Encontre <em>o seu.</em></h2>
+          <p class="nota" id="aviso-catalogo"></p>
+        </header>
+        <form class="filtros" id="filtros" role="search" aria-label="Filtrar celulares">
+          <label class="campo campo-busca"><span>Buscar</span><input type="search" name="busca" placeholder="Nome ou marca" autocomplete="off"></label>
+          <label class="campo"><span>Fabricante</span><select name="marca"><option value="">Todos</option><!--RNCWEB:opcoes-marcas--></select></label>
+          <label class="campo"><span>Condição</span><select name="condicao"><option value="">Todas</option><option>Novo</option><option>Seminovo</option></select></label>
+          <label class="campo"><span>Armazenamento</span><select name="armazenamento"><option value="">Todos</option><!--RNCWEB:opcoes-capacidades--></select></label>
+          <label class="campo"><span>Até</span><select name="precoMax"><option value="">Qualquer preço</option><option value="2000">R$ 2.000</option><option value="3000">R$ 3.000</option><option value="4500">R$ 4.500</option></select></label>
+          <label class="campo"><span>Ordenar</span><select name="ordem"><option value="">Relevância</option><option value="preco-asc">Menor preço</option><option value="preco-desc">Maior preço</option><option value="nome">Nome</option></select></label>
+          <label class="campo-marcar"><input type="checkbox" name="disponivel" value="1"><span>Somente disponíveis</span></label>
+          <button class="botao-texto" type="reset">Limpar filtros</button>
+        </form>
+        <p class="resultado-contagem" id="contagem" aria-live="polite"></p>
+        <ul class="produtos" id="produtos" role="list"><!--RNCWEB:produtos--></ul>
+        <div class="vazio" id="vazio" hidden>
+          <p class="titulo-menor">Nenhum aparelho com esses filtros.</p>
+          <button class="botao" type="button" data-limpar-filtros>Limpar filtros</button>
+        </div>
+        <aside class="comparador" id="comparador" aria-label="Comparação de aparelhos" hidden>
+          <div class="comparador-barra"><p id="comparador-resumo"></p><button class="botao-texto" type="button" id="comparador-abrir">Comparar</button><button class="botao-texto" type="button" id="comparador-limpar">Limpar</button></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-acessorios" id="acessorios" data-capitulo="9" aria-labelledby="titulo-acessorios">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-acessorios" class="titulo">Além do <span class="quebra"><em>essencial.</em></span></h2>
+          <p class="versalete">Proteção, energia e liberdade para sua tecnologia.</p>
+          <label class="campo campo-compat"><span>Meu aparelho é</span><select id="compat-marca"><option value="">Qualquer marca</option><!--RNCWEB:opcoes-marcas--></select></label>
+          <ul class="acessorios" id="lista-acessorios" role="list"><!--RNCWEB:acessorios--></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-diferenciais" id="diferenciais" data-capitulo="10" aria-labelledby="titulo-diferenciais">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto">
+          <h2 id="titulo-diferenciais" class="titulo">Confiança em <span class="quebra">cada <em>detalhe.</em></span></h2>
+          <ul class="diferenciais" role="list">
+            <li><b>Garantia dos serviços</b><span id="texto-garantia"></span></li>
+            <li><b>Qualidade dos componentes</b><span>Peças selecionadas e testadas antes da instalação.</span></li>
+            <li><b>Transparência no orçamento</b><span>Valor, prazo e peças aprovados antes do reparo.</span></li>
+            <li><b>Avaliação individual</b><span>Cada aparelho é diagnosticado pelo histórico e pelos sintomas.</span></li>
+            <li><b>Atendimento especializado</b><span>Quem atende entende o aparelho do início ao fim.</span></li>
+            <li><b>Testes antes da entrega</b><span>Funções, sensores e carga conferidos depois do fechamento.</span></li>
+            <li><b>Cuidado com seus dados</b><span>O reparo não depende de acesso aos seus arquivos.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-narrativa secao-sobre" id="sobre" data-capitulo="11" aria-labelledby="titulo-sobre">
+      <div class="fixo">
+        <span class="fio-lateral" aria-hidden="true"></span>
+        <div class="coluna-texto coluna-editorial">
+          <h2 id="titulo-sobre" class="titulo">Tecnologia é feita <span class="quebra">para <em>continuar.</em></span></h2>
+          <p class="paragrafo">A RNCWEB nasce de uma ideia simples: um aparelho que falha não precisa ser substituído antes da hora. Entre a matéria e a estrutura existe método, e é nele que trabalhamos.</p>
+          <p class="paragrafo">Diagnosticamos antes de trocar, explicamos antes de executar e testamos antes de devolver. Assistência, loja e acessórios fazem parte do mesmo compromisso: manter a sua tecnologia em movimento.</p>
+          <p class="versalete">Diagnóstico · Reparo de placa · Seminovos revisados · Acessórios</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-conteudo secao-avaliacoes" id="avaliacoes" data-capitulo="12" aria-labelledby="titulo-avaliacoes">
+      <div class="largura largura-estreita">
+        <h2 id="titulo-avaliacoes" class="titulo">A confiança de <span class="quebra">quem <em>escolhe.</em></span></h2>
+        <div class="depoimentos" id="depoimentos" aria-roledescription="carrossel" aria-label="Depoimentos demonstrativos"><!--RNCWEB:avaliacoes--></div>
+        <div class="depoimentos-controles">
+          <button class="seta" type="button" id="depoimento-anterior" aria-label="Depoimento anterior"><svg viewBox="0 0 22 10" aria-hidden="true"><path d="M22 5H2M7 .8 1.4 5 7 9.2"/></svg></button>
+          <p class="depoimentos-posicao" id="depoimento-posicao" aria-live="polite"></p>
+          <button class="seta" type="button" id="depoimento-proximo" aria-label="Próximo depoimento"><svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></button>
+        </div>
+        <p class="nota" id="aviso-avaliacoes"></p>
+      </div>
+    </section>
+
+    <section class="secao secao-conteudo secao-duvidas" id="duvidas" data-capitulo="13" aria-labelledby="titulo-duvidas">
+      <div class="largura largura-estreita">
+        <h2 id="titulo-duvidas" class="titulo">Tudo o que você <span class="quebra">precisa <em>saber.</em></span></h2>
+        <div class="perguntas" id="perguntas"><!--RNCWEB:perguntas--></div>
+      </div>
+    </section>
+
+    <section class="secao secao-conteudo secao-contato" id="contato" data-capitulo="14" aria-labelledby="titulo-contato">
+      <div class="largura contato-grade">
+        <div class="contato-texto">
+          <h2 id="titulo-contato" class="titulo">O próximo <span class="quebra">movimento <em>é seu.</em></span></h2>
+          <dl class="dados-contato" id="dados-contato"></dl>
+        </div>
+        <form class="orcamento" id="orcamento" novalidate aria-describedby="orcamento-ajuda">
+          <p class="nota" id="orcamento-ajuda">Campos marcados com * são obrigatórios. Os dados servem só para montar a mensagem e não são enviados a nenhum servidor.</p>
+          <label class="campo"><span>Nome *</span><input name="nome" autocomplete="name" required maxlength="80" aria-describedby="erro-nome"><small class="erro" id="erro-nome"></small></label>
+          <div class="campo-par">
+            <label class="campo"><span>Marca do aparelho *</span><select name="marca" required aria-describedby="erro-marca"><option value="">Selecione</option><!--RNCWEB:opcoes-marcas--><option>Outra</option></select><small class="erro" id="erro-marca"></small></label>
+            <label class="campo"><span>Modelo *</span><input name="modelo" required maxlength="60" placeholder="Ex.: Galaxy S23" aria-describedby="erro-modelo"><small class="erro" id="erro-modelo"></small></label>
+          </div>
+          <label class="campo"><span>Serviço desejado *</span><select name="servico" required aria-describedby="erro-servico"><option value="">Selecione</option><!--RNCWEB:opcoes-servicos--><option>Avaliação técnica</option><option>Compra de aparelho</option><option>Acessórios</option><option>Outro</option></select><small class="erro" id="erro-servico"></small></label>
+          <label class="campo"><span>Problema apresentado *</span><select name="problema" required aria-describedby="erro-problema"><option value="">Selecione</option><option>Tela quebrada ou sem imagem</option><option>Não liga</option><option>Não carrega</option><option>Bateria descarrega rápido</option><option>Contato com líquido</option><option>Câmera ou áudio</option><option>Quero comprar ou trocar</option><option>Outro</option></select><small class="erro" id="erro-problema"></small></label>
+          <label class="campo"><span>Descrição adicional</span><textarea name="descricao" rows="3" maxlength="600" placeholder="Conte o que aconteceu, desde quando e o que já foi tentado."></textarea></label>
+          <button class="botao botao-largo" type="submit">Gerar mensagem para o WhatsApp <svg viewBox="0 0 22 10" aria-hidden="true"><path d="M0 5h20M15 .8 20.6 5 15 9.2"/></svg></button>
+          <div class="orcamento-saida" id="orcamento-saida" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="assinatura-fluida" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="largura rodape-grade">
+      <div>
+        <p class="marca marca-rodape" aria-label="RNCWEB"><span class="marca-rnc">RNC</span><span class="marca-web">WEB</span></p>
+        <p class="nota">Assistência técnica, celulares e acessórios.</p>
+      </div>
+      <nav aria-label="Rodapé"><ul>
+        <li><a href="#assistencia">Assistência</a></li><li><a href="#catalogo">Catálogo</a></li><li><a href="#acessorios">Acessórios</a></li><li><a href="#duvidas">Dúvidas</a></li><li><a href="#contato">Contato</a></li>
+      </ul></nav>
+      <div>
+        <p class="rotulo-pequeno">Pagamento</p><p class="nota" id="rodape-pagamento"></p>
+        <p class="rotulo-pequeno">Garantia</p><p class="nota" id="rodape-garantia"></p>
+      </div>
+      <div>
+        <details class="privacidade"><summary>Política de privacidade</summary><p class="nota">Este site não usa cookies de rastreamento nem envia formulários a servidores. A preferência de pular a introdução e de reduzir efeitos fica salva apenas no seu navegador. Os dados do orçamento são usados somente para montar a mensagem que você decide enviar pelo WhatsApp.</p></details>
+        <button class="botao-texto" type="button" id="alternar-efeitos" aria-pressed="false">Reduzir efeitos</button>
+      </div>
+    </div>
+    <p class="creditos largura"><span>© <span id="ano"></span> RNCWEB.</span> <span>Design e desenvolvimento: RNCWEB.</span></p>
+  </footer>
+
+  <canvas id="respingos" class="respingos" aria-hidden="true"></canvas>
+  <button class="pular-intro" id="pular-intro" type="button">Pular introdução</button>
+  <dialog class="dialogo" id="dialogo" aria-labelledby="dialogo-titulo"><div class="dialogo-conteudo" id="dialogo-conteudo"></div><button class="dialogo-fechar" type="button" data-fechar aria-label="Fechar">×</button></dialog>
+
+  <script type="module" src="/src/principal.js"></script>
+</body>
+</html>
