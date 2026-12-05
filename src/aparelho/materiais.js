@@ -43,6 +43,16 @@ export function criarMateriais(unif = dissolucao) {
     componente: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.45 }),
     parafuso: new THREE.MeshStandardMaterial({ color: 0x8f8b86, metalness: 1, roughness: 0.25 }),
     luzFlash: new THREE.MeshStandardMaterial({ color: 0xf5e7cf, emissive: 0x6b5a40, roughness: 0.3 }),
+    // internos modelados no Blender: cada nome casa com o material do GLB
+    encapsulamento: new THREE.MeshStandardMaterial({ color: 0x141312, metalness: 0, roughness: 0.62 }),
+    estanho: new THREE.MeshStandardMaterial({ color: 0xbdbab5, metalness: 1, roughness: 0.22 }),
+    ceramica: new THREE.MeshStandardMaterial({ color: 0x8a6a4c, metalness: 0, roughness: 0.5 }),
+    resistor: new THREE.MeshStandardMaterial({ color: 0x0f0f0f, metalness: 0, roughness: 0.55 }),
+    tantalo: new THREE.MeshStandardMaterial({ color: 0x9c5a1c, metalness: 0, roughness: 0.4 }),
+    blindagem: new THREE.MeshStandardMaterial({ color: 0xb4b1ac, metalness: 1, roughness: 0.34 }),
+    bateria: new THREE.MeshPhysicalMaterial({ color: 0x0e0e10, metalness: 0.1, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }),
+    adesivo: new THREE.MeshStandardMaterial({ color: 0xd4cbbd, metalness: 0, roughness: 0.7 }),
+    cobre: new THREE.MeshStandardMaterial({ color: 0xd98a5c, metalness: 1, roughness: 0.24 }),
   };
   for (const [nome, mat] of Object.entries(m)) injetar(mat, nome !== 'vidro', unif);
   return m;

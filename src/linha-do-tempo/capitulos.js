@@ -43,6 +43,20 @@ export function medirAncoras() {
 // visibilidade editorial de cada capítulo em função de t
 export const janela = (t, entra, cheio, sai, some) => passo(entra, cheio, t) * (1 - passo(sai, some, t));
 
+// só escreve no DOM quando o valor muda: estilo recalculado a cada quadro custa caro em celular antigo
+const ultimos = new WeakMap();
+let indicador = null;
+function definirVar(el, nome, valor) {
+  const v = valor.toFixed(3);
+  const mapa = ultimos.get(el) ?? ultimos.set(el, {}).get(el);
+  if (mapa[nome] === v) return;
+  mapa[nome] = v;
+  el.style.setProperty(nome, v);
+}
+function alternar(el, classe, ligado) {
+  if (el.classList.contains(classe) !== ligado) el.classList.toggle(classe, ligado);
+}
+
 export function aplicarTextos(t, elementos, chegada = 1) {
   const { caps, colunas, etapas, diferenciais, rotulos } = elementos;
   const vis = [
@@ -51,17 +65,17 @@ export function aplicarTextos(t, elementos, chegada = 1) {
     janela(t, 2.2, 2.45, 2.86, 2.98),
   ];
   caps.forEach((c, i) => {
-    c.style.setProperty('--vis', vis[i].toFixed(3));
-    c.classList.toggle('visivel', vis[i] > 0.002);
+    definirVar(c, '--vis', vis[i]);
+    alternar(c, 'visivel', vis[i] > 0.002);
   });
   for (const el of colunas) {
     const i = Number(el.dataset.capitulo);
     const v = (i === T_HERO ? janela(t, 2.9, 3, 3.62, 3.86) * chegada : janela(t, i - 0.22, i + 0.04, i + 0.74, i + 0.94));
-    el.coluna.style.setProperty('--vis', v.toFixed(3));
+    if (el.coluna) definirVar(el.coluna, '--vis', v);
   }
-  etapas.forEach((e, k) => e.classList.toggle('ativa', t >= 6.08 + k * 0.13));
-  diferenciais.forEach((e, k) => e.classList.toggle('ativa', t >= 10.04 + k * 0.1));
-  rotulos?.style.setProperty('--rotulos', janela(t, 4.3, 4.5, 4.86, 4.98).toFixed(3));
-  const indicador = document.querySelector('.indicador');
-  indicador?.style.setProperty('--indicador', (1 - passo(0.4, 0.7, t)).toFixed(3));
+  etapas.forEach((e, k) => alternar(e, 'ativa', t >= 6.08 + k * 0.13));
+  diferenciais.forEach((e, k) => alternar(e, 'ativa', t >= 10.04 + k * 0.1));
+  if (rotulos) definirVar(rotulos, '--rotulos', janela(t, 4.3, 4.5, 4.86, 4.98));
+  indicador ??= document.querySelector('.indicador');
+  if (indicador) definirVar(indicador, '--indicador', 1 - passo(0.4, 0.7, t));
 }

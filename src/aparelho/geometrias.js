@@ -76,49 +76,74 @@ export function fitaAoLongo(curva, largura, espessura, segmentos = 64, lados = 8
 }
 
 // trilhas de cobre a 45°, vias e serigrafia — desenhadas uma vez num canvas, nada de foto
-export function texturaDeCircuito(largura = 1024, altura = 640, semente = 11) {
+// máscara de solda da placa modelada no Blender: o UV é a vista de cima, com o processador em `soc`
+// as trilhas saem em leque dos terminais e dobram a 45°, como num layout de verdade
+export function texturaDeCircuito(largura = 1024, altura = 1024, { soc = [0.548, 0.508], meio = [0.135, 0.14], semente = 11 } = {}) {
   const c = document.createElement('canvas');
   c.width = largura; c.height = altura;
   const g = c.getContext('2d');
   const rnd = aleatorioSemeado(semente);
-  g.fillStyle = '#16110e';
+  const X = (u) => u * largura, Y = (v) => (1 - v) * altura;
+  g.fillStyle = '#120d0a';
   g.fillRect(0, 0, largura, altura);
-  const grad = g.createRadialGradient(largura * 0.5, altura * 0.45, 10, largura * 0.5, altura * 0.5, largura * 0.7);
-  grad.addColorStop(0, 'rgba(60,38,24,.55)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, largura, altura);
-  const passo = 8;
-  for (let k = 0; k < 230; k++) {
+  for (let k = 0; k < 40; k++) {
+    const gr = g.createRadialGradient(X(rnd()), Y(rnd()), 0, X(rnd()), Y(rnd()), largura * (0.1 + rnd() * 0.25));
+    gr.addColorStop(0, `rgba(${40 + rnd() * 25 | 0},${24 + rnd() * 12 | 0},${14 + rnd() * 8 | 0},.25)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, largura, altura);
+  }
+  const cobre = (a) => `rgba(${196 + rnd() * 30 | 0},${104 + rnd() * 34 | 0},${46 + rnd() * 18 | 0},${a})`;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // leque: 18 terminais por lado, cada trilha anda reto, dobra 45° e segue até a borda de um componente imaginário
+  for (let lado = 0; lado < 4; lado++) {
+    const ang = (lado * Math.PI) / 2, dx = Math.cos(ang), dy = Math.sin(ang), tx = -dy, ty = dx;
+    for (let i = 0; i < 18; i++) {
+      const u = (i - 8.5) / 8.5;
+      const p0 = [soc[0] + dx * meio[0] * 1.04 + tx * u * meio[0] * 0.82, soc[1] + dy * meio[1] * 1.04 + ty * u * meio[1] * 0.82];
+      const reto = 0.02 + Math.abs(u) * 0.012, diag = 0.03 + rnd() * 0.05, fim = 0.03 + rnd() * 0.12;
+      const s = Math.sign(u) || 1;
+      const p1 = [p0[0] + dx * reto, p0[1] + dy * reto];
+      const p2 = [p1[0] + (dx + tx * s) * diag * 0.7, p1[1] + (dy + ty * s) * diag * 0.7];
+      const p3 = [p2[0] + dx * fim, p2[1] + dy * fim];
+      g.strokeStyle = cobre(0.75 + rnd() * 0.2);
+      g.lineWidth = largura * 0.0028;
+      g.beginPath(); g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); g.lineTo(X(p2[0]), Y(p2[1])); g.lineTo(X(p3[0]), Y(p3[1])); g.stroke();
+      g.fillStyle = cobre(0.95);
+      g.beginPath(); g.arc(X(p3[0]), Y(p3[1]), largura * 0.0042, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#120d0a';
+      g.beginPath(); g.arc(X(p3[0]), Y(p3[1]), largura * 0.0017, 0, Math.PI * 2); g.fill();
+      g.fillStyle = cobre(0.95);
+      g.fillRect(X(p0[0]) - largura * 0.004, Y(p0[1]) - altura * 0.004, largura * 0.008, altura * 0.008);
+    }
+  }
+  // barramentos e trilhas de roteamento no resto da placa
+  const passo = largura / 128;
+  for (let k = 0; k < 260; k++) {
     let x = Math.round((rnd() * largura) / passo) * passo, y = Math.round((rnd() * altura) / passo) * passo;
-    const brilho = 0.35 + rnd() * 0.5;
-    g.strokeStyle = `rgba(${200 + rnd() * 30 | 0},${110 + rnd() * 40 | 0},${50 + rnd() * 20 | 0},${brilho})`;
-    g.lineWidth = rnd() < 0.15 ? 3 : rnd() < 0.5 ? 1.6 : 1;
-    g.beginPath(); g.moveTo(x, y);
+    if (Math.abs(x / largura - soc[0]) < meio[0] * 1.6 && Math.abs(1 - y / altura - soc[1]) < meio[1] * 1.6) continue;
+    const feixe = rnd() < 0.25 ? 3 + (rnd() * 4 | 0) : 1;
+    const largTrilha = rnd() < 0.12 ? largura * 0.004 : largura * 0.0018;
     let dir = (rnd() * 8) | 0;
-    for (let s = 0; s < 3 + rnd() * 9; s++) {
-      const comp = (2 + rnd() * 14) * passo;
-      const a = (dir * Math.PI) / 4;
+    const pontos = [[x, y]];
+    for (let s = 0; s < 2 + rnd() * 6; s++) {
+      const comp = (3 + rnd() * 16) * passo, a = (dir * Math.PI) / 4;
       x += Math.round(Math.cos(a)) * comp; y += Math.round(Math.sin(a)) * comp;
-      g.lineTo(x, y);
+      pontos.push([x, y]);
       dir = (dir + (rnd() < 0.5 ? 1 : 7)) % 8;
     }
-    g.stroke();
-    g.fillStyle = 'rgba(214,150,90,.9)';
-    g.beginPath(); g.arc(x, y, 2.4, 0, Math.PI * 2); g.fill();
+    for (let f = 0; f < feixe; f++) {
+      g.strokeStyle = cobre(0.45 + rnd() * 0.4);
+      g.lineWidth = largTrilha;
+      g.beginPath();
+      pontos.forEach(([px, py], i) => (i ? g.lineTo : g.moveTo).call(g, px + f * passo * 0.9, py + f * passo * 0.9));
+      g.stroke();
+    }
   }
-  // malha de pads em volta do processador
-  g.fillStyle = 'rgba(205,140,80,.85)';
-  for (let i = 0; i < 26; i++) for (const lado of [0, 1, 2, 3]) {
-    const u = 0.5 + (i - 12.5) * 0.009;
-    const cx = lado < 2 ? largura * u : largura * (0.5 + (lado === 2 ? -0.13 : 0.13));
-    const cy = lado < 2 ? altura * (0.5 + (lado === 0 ? -0.2 : 0.2)) : altura * (0.5 + (i - 12.5) * 0.0145);
-    g.fillRect(cx - 2, cy - 2, 4, 4);
-  }
-  g.fillStyle = 'rgba(230,220,205,.55)';
-  g.font = '500 13px sans-serif';
-  g.fillText('RNCWEB · RW-01 · REV 2.6', largura * 0.06, altura * 0.92);
-  g.fillText('U1', largura * 0.4, altura * 0.24);
+  g.fillStyle = 'rgba(232,222,206,.6)';
+  g.font = `500 ${Math.round(largura * 0.016)}px sans-serif`;
+  g.fillText('RNCWEB · RW-01 · REV 3.0', X(0.05), Y(0.04));
+  g.fillText('U1', X(soc[0] - meio[0]), Y(soc[1] + meio[1] * 1.5));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }

@@ -7,7 +7,7 @@ import { criarMateria } from '../fluido/materia.js';
 import { criarRespingos } from '../fluido/respingos.js';
 import { criarFitas } from '../fluido/fitas.js';
 import { criarMateriais, dissolucao } from '../aparelho/materiais.js';
-import { criarCelular } from '../aparelho/celular.js';
+import { criarCelular, carregarExterior, carregarInterno } from '../aparelho/celular.js';
 import { criarVitrine } from '../aparelho/vitrine.js';
 import { criarAcessorios } from '../aparelho/acessorios.js';
 import { criarFerroDeSolda } from '../aparelho/ferramenta.js';
@@ -18,14 +18,20 @@ import { nivelInicial, criarGestorDeQualidade, NIVEIS } from '../nucleo/qualidad
 import { estadoInterface } from '../nucleo/eventos.js';
 
 export async function criarExperiencia({ canvas, respingos: canvasRespingos, reduzido, aoFalhar }) {
-  const sondagem = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
-  if (!sondagem) throw new Error('WebGL 2 indisponível');
-  const perfil = perfilDoDispositivo(sondagem);
+  // o modelo do Blender começa a descer junto com a sondagem da GPU
+  const exteriorPronto = carregarExterior();
+  // sondagem num canvas descartável: o antialiasing do canvas real depende do nível e não muda depois de criado
+  const teste = document.createElement('canvas').getContext('webgl2');
+  if (!teste) throw new Error('WebGL 2 indisponível');
+  const perfil = perfilDoDispositivo(teste);
+  teste.getExtension('WEBGL_lose_context')?.loseContext();
   // GPU emulada na CPU trava a página inteira com raymarch: a arte estática entrega mais (?qualidade= força o 3D para testes)
   if (perfil.software && !new URLSearchParams(location.search).has('qualidade')) throw new Error(`renderizador por software (${perfil.gpu})`);
   let qualidade = NIVEIS[nivelInicial(perfil, reduzido)];
+  const contexto = canvas.getContext('webgl2', { antialias: qualidade.antialias, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', stencil: false });
+  if (!contexto) throw new Error('WebGL 2 indisponível');
 
-  const renderizador = new THREE.WebGLRenderer({ canvas, context: sondagem, alpha: true, premultipliedAlpha: true });
+  const renderizador = new THREE.WebGLRenderer({ canvas, context: contexto, alpha: true, premultipliedAlpha: true });
   renderizador.setClearColor(0x000000, 0);
   renderizador.toneMapping = THREE.ACESFilmicToneMapping;
   renderizador.toneMappingExposure = 1.0;
@@ -44,7 +50,8 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   const piso = criarPiso(qualidade, uniformesComuns);
   cena.add(piso.malha);
   const materiais = criarMateriais();
-  const celular = criarCelular({ materiais, qualidade, uniformesComuns });
+  const exterior = await exteriorPronto;
+  const celular = criarCelular({ materiais, qualidade, uniformesComuns, exterior });
   cena.add(celular.raiz);
   const rig = criarRig(camera);
   const materia = criarMateria(qualidade, uniformesComuns, piso.uniformes, { rig, elementoLogo: document.querySelector('.assinatura-fluida') });
@@ -53,15 +60,22 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   cena.add(fitas.grupo);
   const ferro = criarFerroDeSolda(materiais);
   celular.camadas.find((c) => c.nome === 'placa').grupo.add(ferro.grupo);
-  const vitrine = criarVitrine({ uniformesComuns });
+  const vitrine = criarVitrine({ uniformesComuns, exterior });
   cena.add(vitrine.grupo);
   const acessorios = criarAcessorios();
   celular.pivo.add(acessorios.grupo);
   const rotulos = criarRotulos(celular.camadas);
   const splash = reduzido ? null : criarRespingos(canvasRespingos, qualidade, () => materia.posicaoGotaNaTela(camera));
 
-  let largura = 1, altura = 1;
-  const gestor = criarGestorDeQualidade(qualidade.nome, (novo) => { qualidade = novo; materia.definirQualidade(novo); splash?.definirQualidade(novo); redimensionar(); });
+  let largura = 1, altura = 1, ultimoT = -1, acumulado = 0;
+  const gestor = criarGestorDeQualidade(qualidade.nome, (novo) => {
+    qualidade = novo;
+    materia.definirQualidade(novo);
+    piso.definirQualidade(novo);
+    celular.definirQualidade(novo);
+    splash?.definirQualidade(novo);
+    redimensionar();
+  });
 
   function redimensionar() {
     largura = innerWidth; altura = innerHeight;
@@ -72,6 +86,7 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
     camera.updateProjectionMatrix();
     rig.redimensionar(largura, altura);
     splash?.redimensionar(largura, altura);
+    ultimoT = -1;
   }
   redimensionar();
 
@@ -82,6 +97,14 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   // compila tudo antes do primeiro quadro visível para não engasgar no meio da intro
   dissolucao.uSolidez.value = 1;
   await renderizador.compileAsync(cena, camera).catch(() => renderizador.compile(cena, camera));
+  // placa, bateria e câmeras chegam no ocioso; compilados à parte, antes de aparecer na desmontagem
+  carregarInterno().then(async (pacote) => {
+    celular.anexarInterno(pacote);
+    celular.camadas.forEach((c) => { c.grupo.userData.vis = c.grupo.visible; c.grupo.visible = true; });
+    await renderizador.compileAsync(celular.raiz, camera).catch(() => {});
+    celular.camadas.forEach((c) => { c.grupo.visible = c.grupo.userData.vis; });
+    ultimoT = -1;
+  }).catch((erro) => console.warn('RNCWEB: internos indisponíveis', erro));
 
   const pontoAlvo = new THREE.Vector3();
   let escalaAnterior = gestor.escala, reduzidoAgora = reduzido, mouseX = 0, mouseY = 0, mx = 0, my = 0;
@@ -95,8 +118,17 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
     redimensionar,
     quadro(t, dt) {
       if (perdido) return;
+      // render sob demanda: nas seções de leitura o líquido segue vivo a 24 qps; com efeitos reduzidos, só quando o scroll muda a cena
+      const mudou = Math.abs(t - ultimoT) > 1e-4;
+      ultimoT = t;
+      const leitura = (t > 7.85 && t < 8.95) || (t > 11.85 && t < 14.15);
+      const intervalo = reduzidoAgora ? (mudou ? 0 : Infinity) : leitura && !mudou ? 1 / 24 : 0;
+      acumulado += dt;
+      if (acumulado < intervalo) return;
+      dt = Math.min(0.1, acumulado);
+      acumulado = 0;
       try {
-        gestor.amostrar(dt);
+        if (intervalo === 0) gestor.amostrar(dt);
         if (Math.abs(gestor.escala - escalaAnterior) > 0.05) { escalaAnterior = gestor.escala; redimensionar(); }
         uniformesComuns.uTempo.value += dt * (reduzidoAgora ? 0.3 : 1);
         const e = estadoDaCena(t);

@@ -84,7 +84,7 @@
 .dados-contato dt { font: 500 11px/1.8 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--texto-suave); }
 .dados-contato dd { margin: 0; }
 .dados-contato .pendente { color: var(--texto-suave); font-style: italic; font-family: var(--serifa); font-size: 1.1em; }
-.orcamento { display: grid; gap: 14px; padding: clamp(20px, 2.4vw, 38px); border: 1px solid var(--linha); background: rgba(248, 239, 230, .72); backdrop-filter: blur(6px); }
+.orcamento { display: grid; gap: 14px; padding: clamp(20px, 2.4vw, 38px); border: 1px solid var(--linha); background: rgba(250, 243, 235, .9); }
 .campo-par { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .orcamento-saida:empty { display: none; }
 .orcamento-saida { padding: 16px; border-left: 2px solid var(--cobre); background: var(--marfim-claro); font-size: 14px; }

@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { AMBIENTE, RUIDO, LIQUIDO } from '../glsl/comum.js';
 import { fitaAoLongo } from '../aparelho/geometrias.js';
 import { Y_PISO } from './piso.js';
-import { passo } from '../utilitarios/matematica.js';
 
 const ponta = (u) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.45);
 
@@ -66,11 +65,11 @@ export function criarFitas(uniformesComuns) {
       unif.uRevela.value = Math.min(1.001, e.fitas * 1.15);
       const S = raiz.scale.x;
       grupo.scale.setScalar(S);
-      const escultura = e.escultura > 0.01;
+      const escultura = e.fitasNoPiso;
       // na escultura as fitas descem para envolver a coluna que nasce do piso
       grupo.position.set(raiz.position.x, escultura ? Y_PISO + 1.6 * S : raiz.position.y, raiz.position.z);
       grupo.rotation.set(0.12, tempo * 0.12 + (escultura ? 0.8 : 0), escultura ? 0 : -0.3);
-      malhas[0].visible = !escultura || passo(0.2, 0.6, e.escultura) > 0;
+      malhas[0].visible = !escultura || e.escultura > 0.2;
     },
   };
 }

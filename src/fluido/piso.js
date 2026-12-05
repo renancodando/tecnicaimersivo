@@ -75,5 +75,20 @@ export function criarPiso(qualidade, uniformesComuns) {
   const malha = new THREE.Mesh(geo, material);
   malha.frustumCulled = false;
   malha.renderOrder = 1;
-  return { malha, uniformes };
+  return {
+    malha, uniformes,
+    // troca de nível refaz a malha de verdade: o LOW não pode continuar pagando a grade do ULTRA
+    definirQualidade(q) {
+      const nova = new THREE.PlaneGeometry(34, 15, q.pisoX, q.pisoZ);
+      nova.rotateX(-Math.PI / 2);
+      nova.translate(0, 0, -2.7);
+      malha.geometry.dispose();
+      malha.geometry = nova;
+      const porPixel = q.nome !== 'LOW';
+      if (porPixel !== Boolean(material.defines.NORMAL_POR_PIXEL)) {
+        material.defines = porPixel ? { NORMAL_POR_PIXEL: 1 } : {};
+        material.needsUpdate = true;
+      }
+    },
+  };
 }

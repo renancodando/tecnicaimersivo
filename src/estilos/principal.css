@@ -178,7 +178,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .secao-conteudo { padding: clamp(110px, 16vh, 200px) 0 clamp(80px, 12vh, 160px); }
 .largura { width: min(100% - 2 * var(--margem), 1440px); margin-inline: auto; }
 .largura-estreita { width: min(100% - 2 * var(--margem), 980px); }
-.secao-catalogo, .secao-duvidas, .secao-contato { background: linear-gradient(rgba(244, 232, 219, 0), rgba(244, 232, 219, .94) 140px); }
+.secao-conteudo .largura { position: relative; }
+/* a cena continua atrás das seções de leitura: lâmina marfim translúcida em vez de página opaca */
+.secao-catalogo .largura, .secao-duvidas .largura, .secao-contato .largura { padding: clamp(22px, 3vw, 56px); background: rgba(246, 237, 227, .84); border: 1px solid var(--linha); }
+.secao-avaliacoes .largura::before { content: ''; position: absolute; z-index: -1; inset: -18% -10%; pointer-events: none; background: radial-gradient(closest-side, rgba(244, 232, 219, .92), rgba(244, 232, 219, .6) 60%, rgba(244, 232, 219, 0)); }
 
 /* ---------- responsividade: a composição muda, não só encolhe ---------- */
 @media (max-width: 1100px) {

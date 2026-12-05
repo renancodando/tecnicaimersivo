@@ -15,3 +15,5 @@ Thumbs.db
 playwright-report/
 test-results/
 coverage/
+producao/saida/
+__pycache__/

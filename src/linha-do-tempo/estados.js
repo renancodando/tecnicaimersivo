@@ -36,7 +36,7 @@ export function estadoDaCena(t) {
     explode: passo(3.75, 4.35, t) * (1 - passo(6.0, 6.8, t)),
     separacao: 1 + 3.2 * passo(4.95, 5.4, t) * (1 - passo(5.85, 6.25, t)),
     mergulho: passo(4.95, 5.45, t) * (1 - passo(5.85, 6.3, t)),
-    vitrine: passo(7.05, 7.6, t) * (1 - passo(8.25, 8.7, t)),
+    vitrine: passo(7.05, 7.6, t) * (1 - passo(8.8, 9.1, t)),
     capinha: passo(9.12, 9.4, t) * (1 - passo(10.98, 11.2, t)),
     pelicula: passo(9.38, 9.6, t) * (1 - passo(10.98, 11.2, t)),
     carregador: passo(9.58, 9.86, t) * (1 - passo(9.98, 10.15, t)),
@@ -44,7 +44,9 @@ export function estadoDaCena(t) {
     escultura: passo(11.1, 11.7, t) * (1 - passo(12.25, 12.7, t)),
     logo: passo(14.25, 14.9, t),
     retracao: Math.max(passo(8.1, 8.5, t) * (1 - passo(8.75, 9.05, t)), passo(12.9, 13.3, t) * (1 - passo(14.0, 14.3, t))),
-    fitas: passo(2.85, 3.15, t) * (1 - passo(3.6, 3.95, t)) + passo(11.15, 11.6, t) * (1 - passo(12.2, 12.6, t)),
+    fitas: passo(2.85, 3.15, t) * (1 - passo(3.6, 3.95, t)) + passo(11.15, 11.6, t) * (1 - passo(12.75, 13.05, t)),
     anel: passo(2.8, 3.1, t) * (1 - passo(3.6, 4.0, t)),
+    // na segunda metade as fitas pertencem à escultura e às avaliações, presas ao piso
+    fitasNoPiso: t > 10.5,
   };
 }

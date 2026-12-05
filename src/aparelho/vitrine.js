@@ -12,12 +12,12 @@ const VAGAS = [
   { forma: 'prisma', cor: '#e6dfd6', sx: 0.05, sy: -0.1, sxR: -0.78, syR: -0.47, prof: 17, tam: 0.3, tamR: 0.23, ry: 2.3 },
 ];
 
-export function criarVitrine({ uniformesComuns }) {
+export function criarVitrine({ uniformesComuns, exterior }) {
   const grupo = new THREE.Group();
   const alvo = new THREE.Vector3();
   const aparelhos = VAGAS.map((v) => {
     const unif = novaDissolucao(0);
-    const { raiz, tela } = criarCelularSimples({ materiais: criarMateriais(unif), uniformesComuns, forma: v.forma, corTraseira: v.cor, unif });
+    const { raiz, tela } = criarCelularSimples({ materiais: criarMateriais(unif), uniformesComuns, forma: v.forma, corTraseira: v.cor, unif, exterior });
     const suporte = new THREE.Group();
     suporte.add(raiz);
     grupo.add(suporte);
