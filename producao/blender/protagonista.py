@@ -23,6 +23,7 @@ for nome, rgb, metal, rug in [
     ('iris',(.005,.005,.006),.28,.37), ('sensor',(.035,.054,.058),.65,.16),
     ('difusor',(.85,.78,.59),.06,.26), ('decapado',(.38,.36,.32),.93,.32)]:
     material(nome,rgb,metal,rug,verniz=.4 if nome in ['lenteAR','fundoCeramico'] else 0)
+material('safira',(.78,.85,.94),rug=.035,transm=.96,ior=1.76)
 material('vidro',(1,1,1),rug=.035,transm=1,ior=1.51)
 
 def camada(nome,z):
@@ -64,7 +65,7 @@ def lente(nome,x,y,z,raio,pai,lado):
     bm=bmesh.new()
     bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=16,radius=1,
         matrix=Matrix.Translation((x,y,z+lado*.012)) @ Matrix.Diagonal((raio*.75,raio*.75,esp,1)))
-    add(nome+' · óptica',bm,'lenteAR',pai)
+    add(nome+' · óptica',bm,'safira',pai)
 
 frame=camada('moldura',0)
 metal=add('Longarina fresada',perfil([(L-.031,A-.031,R-.015,-.074),(L-.010,A-.010,R-.005,-.068),
