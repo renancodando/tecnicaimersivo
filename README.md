@@ -3,7 +3,7 @@
 
 Site de assistência técnica e loja de celulares contado por uma única cena 3D, ligada ao scroll. Uma gota de líquido cai sobre o piso, explode e vira o aparelho. Depois o aparelho se abre peça por peça, mostra a placa, se remonta, vira vitrine, veste os acessórios e termina como o logotipo RNCWEB em líquido.
 
-Tudo é procedural: não há fotos, vídeos, modelos GLTF nem imagens geradas. Aparelho, líquido, piso, reflexos e logotipo saem de código, geometria e shaders GLSL.
+Não há fotos, vídeos nem imagens geradas. O aparelho e seus componentes são modelados por script no Blender e exportados em GLB compacto. O líquido, o piso, os reflexos e o logotipo saem de shaders GLSL. A cena é uma só do início ao fim: as seções comerciais ficam em folhas translúcidas sobre o mesmo líquido, sem corte para uma página comum.
 
 ## Stack
 
@@ -14,6 +14,7 @@ Tudo é procedural: não há fotos, vídeos, modelos GLTF nem imagens geradas. A
 | Interface | JavaScript puro em módulos ES e CSS sem framework |
 | Testes | `node --test` (unidade) e Playwright (e2e: desktop e iPhone XS Max) |
 | Lint | ESLint 10 (configuração flat) |
+| Ativos 3D | Blender 4.2 LTS (bpy, AO assado no Cycles) e gltf-transform 4.5 (meshopt, quantização, instâncias) |
 
 GSAP e Lenis ficaram de fora de propósito. A cena é uma função pura do tempo `t` (0 → 15), e `t` sai direto da posição do scroll. Uma biblioteca de tween guardaria estado próprio e quebraria a reversibilidade. Um scroll suave sequestrado atrapalharia leitores de tela, o `Tab` e o Safari no iOS. Manter as duas fora também poupa cerca de 40 KB de JS.
 
@@ -36,6 +37,14 @@ npm run dev
 | `npm run test` | testes de unidade e depois e2e (o Playwright gera o build e sobe o preview na porta 4173) |
 | `npm run test:unidade` | só unidade |
 | `npm run test:e2e` | só Playwright |
+
+Para regenerar o aparelho a partir do Blender (opcional: os GLB já estão em `public/modelos/`):
+
+```bash
+BLENDER=/caminho/para/blender node producao/gerar-ativos.mjs
+```
+
+O script roda `producao/blender/celular.py` sem interface, assa a oclusão de ambiente da placa e da chapa no Cycles, exporta `celular-exterior.glb` e `celular-interno.glb` e otimiza os dois com gltf-transform. Com `--render` em `celular.py`, também gera renders de validação no Cycles.
 
 Parâmetros de URL úteis:
 
@@ -68,13 +77,16 @@ src/
 ├─ linha-do-tempo/       capítulos (scroll → t), roteiro da intro e poses da cena por instante
 ├─ motor/                renderer, câmera (rig), ambiente de luz e laço da experiência
 ├─ fluido/               simulação balística, passo de matéria (SDF), piso, respingos, fitas, logo
-├─ aparelho/             celular procedural, materiais com dissolução, vitrine, acessórios, ferro de solda
+├─ aparelho/             celular carregado do GLB, materiais com dissolução, vitrine, acessórios, ferro de solda
 ├─ glsl/                 trechos GLSL compartilhados (ambiente, ruído, líquido, piso)
 ├─ nucleo/               capacidades do dispositivo, níveis de qualidade, eventos
 ├─ interface/            navegação, seções, catálogo, comparação, orçamento, diálogo, rótulos 3D
 ├─ dados/                empresa, produtos, serviços e textos
 ├─ utilitarios/          matemática e montagem segura do link do WhatsApp
 └─ estilos/              CSS da página, componentes e loja
+producao/
+├─ blender/              base.py (modelagem por bmesh), celular.py (aparelho e internos), estudio.py (validação no Cycles)
+└─ gerar-ativos.mjs      Blender → gltf-transform → public/modelos/
 ```
 
 ### Linha do tempo
@@ -92,14 +104,23 @@ O líquido não é malha: é um raymarch de SDF num retângulo de tela recortado
 - O passo escreve `gl_FragDepth`, então o líquido se mistura corretamente com o aparelho em malha.
 - O logotipo nasce de texto em canvas → transformada de distância (Felzenszwalb) → textura HalfFloat → extrusão no SDF.
 
-### Celular procedural
+### Aparelho modelado no Blender
 
-Chassi, tela, módulo de câmeras, placa, bateria e blindagens são geometria gerada em código. Cada camada tem rótulo na vista explodida, e os rótulos seguem a projeção 3D real. A dissolução para dentro e para fora do líquido é um uniform por objeto: o programa GLSL é compartilhado, os uniforms são por material.
+- `celular.py` monta o aparelho em escala real (1 unidade = 49,65 mm). O exterior tem vidro frontal, display, ilha, moldura com recortes booleanos de USB-C, alto-falante e microfone, botões, faixas de antena, vidro traseiro e quatro módulos de câmera, um por família da vitrine.
+- O interno tem câmeras com flex, placa com SoC QFP de 72 terminais, blindagens, conectores, cerca de 300 passivos SMD, indutores e parafusos. Também tem bateria com abas e conector, além da chapa com bobina de carga sem fio, ímãs, motor de vibração e alto-falante.
+- São 555 objetos e cerca de 71,5 mil triângulos contando as instâncias. Passivos, terminais e contatos repetidos viram `EXT_mesh_gpu_instancing` e chegam como `InstancedMesh`.
+- O exterior chega primeiro. O interno e as texturas de AO carregam depois, sem travar a intro, e só são desenhados com o aparelho aberto.
+- No site, os materiais do GLB são trocados pelos PBR do projeto pelo nome. Assim cada peça herda a dissolução líquido → sólido.
+- A trilha de cobre da placa é desenhada em canvas: fan-out do QFP em 45°, vias e serigrafia. A resolução varia por nível.
+- Cada camada tem rótulo na vista explodida, e os rótulos seguem a projeção 3D real.
 
 ### Qualidade e queda de nível
 
 - Quatro níveis (`low`, `medium`, `high`, `ultra`) mudam a resolução, os passos de raymarch, a malha do piso e a quantidade de respingos. O nível é escolhido pela GPU e pela memória do aparelho.
-- Durante o uso, o FPS medido sobe ou desce o nível com histerese, sem oscilar.
+- Durante o uso, o FPS medido sobe ou desce o nível com histerese, sem oscilar. Ao trocar de nível, a malha do piso é reconstruída e a fração de passivos SMD desenhados muda (40 % no `low`, 70 % no `medium`, todos acima disso).
+- O antialias do contexto WebGL é decidido por nível, num contexto de teste descartado antes do definitivo.
+- Quadros sob demanda: nas seções de leitura, com a cena parada, o laço desce a 24 fps. Com "reduzir efeitos", só desenha quando o scroll muda `t`.
+- As variáveis CSS e as classes dos capítulos só são escritas quando o valor muda.
 - GPU emulada por software (SwiftShader, llvmpipe) recebe a arte estática em SVG, porque o 3D rodaria a poucos quadros por segundo. Com `?qualidade=` o 3D é forçado mesmo assim.
 - Sem WebGL2, com perda de contexto ou com "reduzir efeitos", a página continua completa sobre a arte em SVG.
 
@@ -114,28 +135,31 @@ Chassi, tela, módulo de câmeras, placa, bateria e blindagens são geometria ge
 
 Medições feitas neste contêiner de desenvolvimento, que não tem GPU: o Chromium usa SwiftShader.
 
-**Testes** (dez/2026)
+**Testes** (versão 3.0, dez/2026)
 
-- Unidade: 14 de 14 passando.
-- E2e: 32 passando e 2 pulados de propósito. Os pulados são casos só de desktop ou só de toque, desligados no outro projeto.
+- Unidade: 15 de 15 passando.
+- E2e (Chromium, desktop e iPhone XS Max emulado): 34 passando e 2 pulados de propósito. Os pulados são casos só de desktop ou só de toque, desligados no outro projeto.
+- Caminho 3D forçado (`?qualidade=medium`): carrega os dois GLB sem erros nem avisos no console. Conferido por captura de tela em 1440×900, mas não por comparação automática de imagem.
 
 **Pacote** (gzip)
 
 | Arquivo | Tamanho |
 | --- | --- |
-| JS crítico | 12 KB |
-| CSS | 7 KB |
-| Módulo 3D (`experiencia`) | 164 KB, carregado depois do primeiro desenho |
-| Transferência inicial | cerca de 290 KB, com as fontes |
+| JS crítico | 12,6 KB |
+| CSS | 7,5 KB |
+| Módulo 3D (`experiencia`, com GLTFLoader e decodificador meshopt) | 193 KB, carregado depois do primeiro desenho |
+| `celular-exterior.glb` | 51,5 KB (148 KB sem gzip) |
+| `celular-interno.glb` | 62 KB (168 KB sem gzip), só depois da intro |
+| AO da placa e da chapa (WebP) | 53 KB |
 
 **Lighthouse**, caminho padrão (GPU emulada → arte SVG)
 
 | | Desempenho | Acessibilidade | Boas práticas | SEO | FCP | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Celular | 100 | 100 | 100 | 100 | 1,4 s | 1,7 s | 0 ms | 0,001 |
-| Desktop | 100 | 100 | 100 | 100 | — | 0,6 s | 0 ms | 0,004 |
+| Celular | 100 | 100 | 100 | 100 | 1,4 s | 1,7 s | 50 ms | 0 |
+| Desktop | 100 | 100 | 100 | 100 | 0,3 s | 0,4 s | 0 ms | 0,001 |
 
-**Lighthouse**, 3D forçado em GPU emulada (`?qualidade=low`)
+**Lighthouse**, 3D forçado em GPU emulada (`?qualidade=low`). Medido na versão 2.0 e não repetido na 3.0.
 
 - Desempenho: 69 no celular e 60 no desktop.
 - O TBT fica em 10,5 s e 21 s porque cada quadro é desenhado pela CPU. Isso não representa um aparelho com GPU real e é o motivo do fallback automático.
@@ -145,7 +169,14 @@ Ainda falta medir em aparelhos físicos com GPU (iPhone, Android médio, desktop
 
 ## Limitações conhecidas
 
-- As referências visuais eram renders offline. A cena é renderizada em tempo real e procedural, então chega perto da direção de arte, mas não é idêntica pixel a pixel.
+- As referências visuais eram renders offline. A cena é renderizada em tempo real, então chega perto da direção de arte, mas não é idêntica pixel a pixel. Não houve comparação automática (SSIM) com as referências.
+- O líquido ainda é um campo de distância com balística fechada. A superfície simulada na GPU (equação de onda) não foi feita.
+- O respingo no Mantaflow não foi feito. O Blender está no pipeline só para modelagem, AO e validação.
+- Os renders de validação do Cycles (`estudio.py`) saem com o céu escuro e o enquadramento errado. Servem para checar a geometria, não como referência de luz.
+- Os testes rodam só no Chromium. Firefox e WebKit não foram executados neste ambiente.
+- Não há medições de FPS nem de memória em aparelhos físicos, nem Lighthouse com o 3D numa GPU real.
+- Na perda de contexto WebGL, a página cai na arte em SVG e não reconstrói a cena.
+- A intro ainda ocupa a tela até terminar ou ser pulada. Na mesma sessão ela não se repete.
 - Em GPUs muito fracas o nível `low` reduz detalhes do líquido e do piso de forma visível.
 - Sem `dominio`, o build não gera canonical nem sitemap, por decisão.
 
