@@ -4,7 +4,7 @@ import { interpolarQuadros, passo, limitar, entradaSaidaCubica } from '../utilit
 // sx/sy: âncora na tela (-1..1), tam: fração da altura visível ocupada pelo aparelho. "R" = composição retrato
 const POSE = [
   { t: 2.0, sx: 0.44, sy: -0.13, tam: 0.66, sxR: 0.1, syR: -0.5, tamR: 0.38, rx: -0.18, ry: -0.5, rz: -0.34, prof: 10 },
-  { t: 3.0, sx: 0.43, sy: -0.06, tam: 0.7, sxR: 0.14, syR: -0.5, tamR: 0.4, rx: 0.1, ry: -0.42, rz: -0.36, prof: 10 },
+  { t: 3.0, sx: 0.43, sy: 0.07, tam: 0.73, sxR: 0.14, syR: -0.5, tamR: 0.4, rx: -0.45, ry: -0.85, rz: -0.35, prof: 10 },
   { t: 3.55, sx: 0.42, sy: -0.04, tam: 0.7, sxR: 0.14, syR: -0.5, tamR: 0.4, rx: 0.06, ry: 0.35, rz: -0.28, prof: 10 },
   { t: 4.25, sx: 0.34, sy: -0.06, tam: 0.42, sxR: 0.04, syR: -0.52, tamR: 0.3, rx: -1.02, ry: 0.0, rz: 0.42, prof: 10, curva: entradaSaidaCubica },
   { t: 4.85, sx: 0.36, sy: -0.04, tam: 0.42, sxR: 0.04, syR: -0.52, tamR: 0.3, rx: -1.08, ry: 0.0, rz: 0.48, prof: 10 },

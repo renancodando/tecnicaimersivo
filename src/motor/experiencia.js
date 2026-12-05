@@ -7,7 +7,7 @@ import { criarMateria } from '../fluido/materia.js';
 import { criarRespingos } from '../fluido/respingos.js';
 import { criarFitas } from '../fluido/fitas.js';
 import { criarMateriais, dissolucao } from '../aparelho/materiais.js';
-import { criarCelular, carregarExterior, carregarInterno } from '../aparelho/celular.js';
+import { criarCelular, carregarProtagonista, carregarExterior, carregarInterno } from '../aparelho/celular.js';
 import { criarVitrine } from '../aparelho/vitrine.js';
 import { criarAcessorios } from '../aparelho/acessorios.js';
 import { criarFerroDeSolda } from '../aparelho/ferramenta.js';
@@ -19,7 +19,7 @@ import { estadoInterface } from '../nucleo/eventos.js';
 
 export async function criarExperiencia({ canvas, respingos: canvasRespingos, reduzido, aoFalhar }) {
   // o modelo do Blender começa a descer junto com a sondagem da GPU
-  const exteriorPronto = carregarExterior();
+  const exteriorPronto = Promise.all([carregarProtagonista(), carregarExterior()]);
   // sondagem num canvas descartável: o antialiasing do canvas real depende do nível e não muda depois de criado
   const teste = document.createElement('canvas').getContext('webgl2');
   if (!teste) throw new Error('WebGL 2 indisponível');
@@ -50,8 +50,8 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   const piso = criarPiso(qualidade, uniformesComuns);
   cena.add(piso.malha);
   const materiais = criarMateriais();
-  const exterior = await exteriorPronto;
-  const celular = criarCelular({ materiais, qualidade, uniformesComuns, exterior });
+  const [protagonista, exterior] = await exteriorPronto;
+  const celular = criarCelular({ materiais, qualidade, uniformesComuns, exterior: protagonista });
   cena.add(celular.raiz);
   const rig = criarRig(camera);
   const materia = criarMateria(qualidade, uniformesComuns, piso.uniformes, { rig, elementoLogo: document.querySelector('.assinatura-fluida') });

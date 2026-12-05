@@ -25,7 +25,8 @@ const FRACAO_SMD = { LOW: 0.4, MEDIUM: 0.7, HIGH: 1, ULTRA: 1 };
 
 const carregador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const raizAtivos = `${import.meta.env.BASE_URL}modelos/`;
-let promessaExterior = null, promessaInterno = null;
+let promessaExterior = null, promessaInterno = null, promessaProtagonista = null;
+export const carregarProtagonista = () => (promessaProtagonista ??= carregador.loadAsync(`${raizAtivos}protagonista.glb`));
 export const carregarExterior = () => (promessaExterior ??= carregador.loadAsync(`${raizAtivos}celular-exterior.glb`));
 export const carregarInterno = () => (promessaInterno ??= Promise.all([
   carregador.loadAsync(`${raizAtivos}celular-interno.glb`),
@@ -33,9 +34,10 @@ export const carregarInterno = () => (promessaInterno ??= Promise.all([
   new THREE.TextureLoader().loadAsync(`${raizAtivos}chapa-ao.webp`),
 ]));
 
-export function materialTela(uniformesComuns, unif = dissolucao) {
+export function materialTela(uniformesComuns, unif = dissolucao, protagonista = false) {
   return new THREE.ShaderMaterial({
     name: 'tela',
+    defines: protagonista ? { OLED_PRINCIPAL: 1 } : {},
     // a posição chega quantizada (KHR_mesh_quantization): uDequant devolve as coordenadas reais do display
     uniforms: { ...uniformesComuns, ...unif, uLigada: { value: 0.0 }, uDequant: { value: new THREE.Matrix4() } },
     vertexShader: /* glsl */ `
@@ -56,6 +58,19 @@ export function materialTela(uniformesComuns, unif = dissolucao) {
         float fio = smoothstep(0.55, 1.0, campo) * 0.6 + 0.4 * smoothstep(0.2, 1.0, ruido2(q * 0.9 - t));
         vec3 cor = vec3(0.004, 0.0035, 0.0035) + vec3(0.75, 0.27, 0.07) * fio * fio * 0.09 * uLigada;
         cor += vec3(0.035, 0.02, 0.012) * smoothstep(1.6, -0.6, q.y) * uLigada;
+        #ifdef OLED_PRINCIPAL
+          // A lâmina escura reflete uma janela de estúdio. O vinco cobre está sob o vidro.
+          vec3 n = normalize(cross(dFdx(vMundoD), dFdy(vMundoD)));
+          vec3 refl = reflect(normalize(vMundoD - cameraPosition), n);
+          float vinco = q.y - 0.76*q.x - 0.17*sin(q.x*4.1+0.6) - 0.20;
+          float luz = smoothstep(-0.68,0.83,q.x);
+          float fioOled = exp(-abs(vinco)*39.0) * luz;
+          float dobra = exp(-abs(vinco-0.05)*8.0)*luz;
+          float janela = smoothstep(-0.64,0.62,refl.x*0.76+refl.y*0.45+q.y*0.43-q.x*0.24);
+          cor = vec3(0.009,0.007,0.006) + vec3(0.19,0.161,0.14)*janela*janela;
+          cor += (vec3(1.05,0.37,0.09)*fioOled + vec3(0.23,0.072,0.021)*dobra) * (0.44+0.56*uLigada);
+          cor += vec3(0.058,0.035,0.024)*exp(-abs(vinco+0.96)*10.0);
+        #endif
         gl_FragColor = vec4(cor, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -85,9 +100,14 @@ export function criarCelular({ materiais, qualidade, uniformesComuns, exterior }
   const raiz = new THREE.Group();
   const pivo = new THREE.Group();
   raiz.add(pivo);
-  const tela = materialTela(uniformesComuns);
+  const tela = materialTela(uniformesComuns, dissolucao, true);
   const cena = exterior.scene.clone(true);
-  vestir(cena, materiais, { tela });
+  const acabamentos = { ...materiais, tela };
+  cena.traverse((o) => {
+    if (!o.isMesh || acabamentos[o.material.name]) return;
+    acabamentos[o.material.name] = aplicarDissolucaoEm(o.material.clone());
+  });
+  vestir(cena, acabamentos);
 
   const camadas = CAMADAS.map((c) => {
     const grupo = new THREE.Group();
