@@ -7,7 +7,7 @@ import { criarMateria } from '../fluido/materia.js';
 import { criarRespingos } from '../fluido/respingos.js';
 import { criarFitas } from '../fluido/fitas.js';
 import { criarMateriais, dissolucao } from '../aparelho/materiais.js';
-import { criarCelular, carregarExterior, carregarInterno } from '../aparelho/celular.js';
+import { criarCelular, carregarProtagonista, carregarExterior, carregarInterno } from '../aparelho/celular.js';
 import { criarVitrine } from '../aparelho/vitrine.js';
 import { criarAcessorios } from '../aparelho/acessorios.js';
 import { criarFerroDeSolda } from '../aparelho/ferramenta.js';
@@ -18,8 +18,6 @@ import { nivelInicial, criarGestorDeQualidade, NIVEIS } from '../nucleo/qualidad
 import { estadoInterface } from '../nucleo/eventos.js';
 
 export async function criarExperiencia({ canvas, respingos: canvasRespingos, reduzido, aoFalhar }) {
-  // o modelo do Blender começa a descer junto com a sondagem da GPU
-  const exteriorPronto = carregarExterior();
   // sondagem num canvas descartável: o antialiasing do canvas real depende do nível e não muda depois de criado
   const teste = document.createElement('canvas').getContext('webgl2');
   if (!teste) throw new Error('WebGL 2 indisponível');
@@ -50,21 +48,21 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   const piso = criarPiso(qualidade, uniformesComuns);
   cena.add(piso.malha);
   const materiais = criarMateriais();
-  const exterior = await exteriorPronto;
-  const celular = criarCelular({ materiais, qualidade, uniformesComuns, exterior });
-  cena.add(celular.raiz);
+  // O fluido tem seu próprio referencial, mesmo sem os GLB.
+  const raiz = new THREE.Group();
+  const pivo = new THREE.Group();
+  raiz.add(pivo);
+  cena.add(raiz);
+  let celular = null, vitrine = null, rotulos = null, quadros = 0;
+  let modelo = 'carregando';
   const rig = criarRig(camera);
   const materia = criarMateria(qualidade, uniformesComuns, piso.uniformes, { rig, elementoLogo: document.querySelector('.assinatura-fluida') });
   cena.add(materia.malha);
   const fitas = criarFitas(uniformesComuns);
   cena.add(fitas.grupo);
   const ferro = criarFerroDeSolda(materiais);
-  celular.camadas.find((c) => c.nome === 'placa').grupo.add(ferro.grupo);
-  const vitrine = criarVitrine({ uniformesComuns, exterior });
-  cena.add(vitrine.grupo);
   const acessorios = criarAcessorios();
-  celular.pivo.add(acessorios.grupo);
-  const rotulos = criarRotulos(celular.camadas);
+  pivo.add(acessorios.grupo);
   const splash = reduzido ? null : criarRespingos(canvasRespingos, qualidade, () => materia.posicaoGotaNaTela(camera));
 
   let largura = 1, altura = 1, ultimoT = -1, acumulado = 0;
@@ -72,7 +70,7 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
     qualidade = novo;
     materia.definirQualidade(novo);
     piso.definirQualidade(novo);
-    celular.definirQualidade(novo);
+    celular?.definirQualidade(novo);
     splash?.definirQualidade(novo);
     redimensionar();
   });
@@ -94,17 +92,34 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); perdido = true; });
   canvas.addEventListener('webglcontextrestored', () => { perdido = false; redimensionar(); });
 
-  // compila tudo antes do primeiro quadro visível para não engasgar no meio da intro
-  dissolucao.uSolidez.value = 1;
-  await renderizador.compileAsync(cena, camera).catch(() => renderizador.compile(cena, camera));
-  // placa, bateria e câmeras chegam no ocioso; compilados à parte, antes de aparecer na desmontagem
-  carregarInterno().then(async (pacote) => {
-    celular.anexarInterno(pacote);
-    celular.camadas.forEach((c) => { c.grupo.userData.vis = c.grupo.visible; c.grupo.visible = true; });
-    await renderizador.compileAsync(celular.raiz, camera).catch(() => {});
-    celular.camadas.forEach((c) => { c.grupo.visible = c.grupo.userData.vis; });
+  // Cada ativo falha de forma isolada; o primeiro quadro não depende da rede nem do Meshopt.
+  const exteriorPronto = carregarExterior();
+  exteriorPronto.then((exterior) => {
+    vitrine = criarVitrine({ uniformesComuns, exterior });
+    cena.add(vitrine.grupo);
     ultimoT = -1;
-  }).catch((erro) => console.warn('RNCWEB: internos indisponíveis', erro));
+  }).catch((erro) => console.warn('RNCWEB: vitrine indisponível', erro));
+
+  carregarProtagonista().catch((erro) => {
+    console.warn('RNCWEB: usando exterior alternativo para o protagonista', erro);
+    return exteriorPronto;
+  }).then((exterior) => {
+    const aparelho = criarCelular({ materiais, qualidade, uniformesComuns, exterior });
+    aparelho.camadas.find((c) => c.nome === 'placa').grupo.add(ferro.grupo);
+    pivo.add(aparelho.raiz);
+    celular = aparelho;
+    rotulos = criarRotulos(celular.camadas);
+    modelo = 'pronto';
+    ultimoT = -1;
+    // Os internos chegam sem bloquear o fluido ou o exterior.
+    return carregarInterno().then((pacote) => {
+      celular.anexarInterno(pacote);
+      ultimoT = -1;
+    }).catch((erro) => console.warn('RNCWEB: internos indisponíveis', erro));
+  }).catch((erro) => {
+    modelo = 'indisponivel';
+    console.warn('RNCWEB: aparelho indisponível; mantendo o fluido ativo', erro);
+  });
 
   const pontoAlvo = new THREE.Vector3();
   let escalaAnterior = gestor.escala, reduzidoAgora = reduzido, mouseX = 0, mouseY = 0, mx = 0, my = 0;
@@ -113,6 +128,8 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   let falhas = 0;
   return {
     qualidade: () => qualidade.nome,
+    modelo: () => modelo,
+    quadros: () => quadros,
     fimDaIntro() { splash?.parar(); },
     definirReduzido(r) { reduzidoAgora = r; if (r) gestor.rebaixarPara('LOW'); },
     redimensionar,
@@ -134,29 +151,33 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
         const e = estadoDaCena(t);
         const k = 1 - Math.exp(-dt * 10);
         mx += (mouseX - mx) * k * 0.5; my += (mouseY - my) * k * 0.5;
-        rig.posicionar(celular.raiz, celular.pivo, e.pose, k, reduzidoAgora ? 0 : mx, reduzidoAgora ? 0 : my);
-        const yBase = celular.raiz.position.y - 1.6 * celular.raiz.scale.y;
+        rig.posicionar(raiz, pivo, e.pose, k, reduzidoAgora ? 0 : mx, reduzidoAgora ? 0 : my);
+        const yBase = raiz.position.y - 1.6 * raiz.scale.y;
         dissolucao.uYBaixo.value = Math.min(Y_PISO, yBase);
-        dissolucao.uYAlto.value = celular.raiz.position.y + 1.7 * celular.raiz.scale.y;
+        dissolucao.uYAlto.value = raiz.position.y + 1.7 * raiz.scale.y;
         dissolucao.uSolidez.value = e.solidez;
-        celular.raiz.visible = e.solidez > 0.001;
-        celular.tela.uniforms.uLigada.value = e.telaLigada;
-        celular.definirExplosao(e.explode, estadoInterface.peca, e.separacao);
+        if (celular) {
+          celular.raiz.visible = e.solidez > 0.001;
+          celular.tela.uniforms.uLigada.value = e.telaLigada;
+          celular.definirExplosao(e.explode, estadoInterface.peca, e.separacao);
+        }
+        acessorios.grupo.visible = e.solidez > 0.001;
 
         const pu = piso.uniformes;
         pu.uAmplitude.value = 1 + e.explosao * (1 - e.formacao) * 0.25;
         pu.uRetracao.value = Math.max(e.retracao, reduzidoAgora ? 0.4 : 0);
-        pontoAlvo.copy(celular.raiz.position);
-        pu.uBrilhoAnel.value.set(pontoAlvo.x, pontoAlvo.z, e.anel * 0.42, 0.8 * celular.raiz.scale.x);
+        pontoAlvo.copy(raiz.position);
+        pu.uBrilhoAnel.value.set(pontoAlvo.x, pontoAlvo.z, e.anel * 0.42, 0.8 * raiz.scale.x);
 
-        materia.atualizar(e, t, celular.raiz, camera);
-        fitas.atualizar(e, uniformesComuns.uTempo.value, celular.raiz);
+        materia.atualizar(e, t, raiz, camera);
+        fitas.atualizar(e, uniformesComuns.uTempo.value, raiz);
         ferro.atualizar(e, uniformesComuns.uTempo.value);
-        vitrine.atualizar(e, rig);
+        vitrine?.atualizar(e, rig);
         acessorios.atualizar(e);
-        rotulos.atualizar(t, camera, largura, altura);
+        rotulos?.atualizar(t, camera, largura, altura);
         splash?.atualizar(t);
         renderizador.render(cena, camera);
+        quadros++;
         falhas = 0;
       } catch (erro) {
         if (++falhas > 3) { console.error('RNCWEB: falha contínua na cena', erro); aoFalhar?.(); }

@@ -5,7 +5,7 @@ export function suportaWebGL2() {
   if (cache !== null) return cache;
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: false });
     cache = Boolean(gl);
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {

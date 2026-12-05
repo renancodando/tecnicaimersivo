@@ -84,7 +84,7 @@ export function texturaDeCircuito(largura = 1024, altura = 1024, { soc = [0.548,
   const g = c.getContext('2d');
   const rnd = aleatorioSemeado(semente);
   const X = (u) => u * largura, Y = (v) => (1 - v) * altura;
-  g.fillStyle = '#120d0a';
+  g.fillStyle = '#242320';
   g.fillRect(0, 0, largura, altura);
   for (let k = 0; k < 40; k++) {
     const gr = g.createRadialGradient(X(rnd()), Y(rnd()), 0, X(rnd()), Y(rnd()), largura * (0.1 + rnd() * 0.25));
@@ -99,42 +99,38 @@ export function texturaDeCircuito(largura = 1024, altura = 1024, { soc = [0.548,
     for (let i = 0; i < 18; i++) {
       const u = (i - 8.5) / 8.5;
       const p0 = [soc[0] + dx * meio[0] * 1.04 + tx * u * meio[0] * 0.82, soc[1] + dy * meio[1] * 1.04 + ty * u * meio[1] * 0.82];
-      const reto = 0.02 + Math.abs(u) * 0.012, diag = 0.03 + rnd() * 0.05, fim = 0.03 + rnd() * 0.12;
+      const reto = 0.02 + Math.abs(u) * 0.012, diag = 0.032 + Math.abs(u) * 0.020, fim = 0.034 + (i % 6) * 0.008;
       const s = Math.sign(u) || 1;
       const p1 = [p0[0] + dx * reto, p0[1] + dy * reto];
       const p2 = [p1[0] + (dx + tx * s) * diag * 0.7, p1[1] + (dy + ty * s) * diag * 0.7];
       const p3 = [p2[0] + dx * fim, p2[1] + dy * fim];
-      g.strokeStyle = cobre(0.75 + rnd() * 0.2);
+      g.strokeStyle = cobre(0.47 + rnd() * 0.13);
       g.lineWidth = largura * 0.0028;
       g.beginPath(); g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); g.lineTo(X(p2[0]), Y(p2[1])); g.lineTo(X(p3[0]), Y(p3[1])); g.stroke();
       g.fillStyle = cobre(0.95);
       g.beginPath(); g.arc(X(p3[0]), Y(p3[1]), largura * 0.0042, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#120d0a';
+      g.fillStyle = '#242320';
       g.beginPath(); g.arc(X(p3[0]), Y(p3[1]), largura * 0.0017, 0, Math.PI * 2); g.fill();
       g.fillStyle = cobre(0.95);
       g.fillRect(X(p0[0]) - largura * 0.004, Y(p0[1]) - altura * 0.004, largura * 0.008, altura * 0.008);
     }
   }
-  // barramentos e trilhas de roteamento no resto da placa
-  const passo = largura / 128;
-  for (let k = 0; k < 260; k++) {
-    let x = Math.round((rnd() * largura) / passo) * passo, y = Math.round((rnd() * altura) / passo) * passo;
-    if (Math.abs(x / largura - soc[0]) < meio[0] * 1.6 && Math.abs(1 - y / altura - soc[1]) < meio[1] * 1.6) continue;
-    const feixe = rnd() < 0.25 ? 3 + (rnd() * 4 | 0) : 1;
-    const largTrilha = rnd() < 0.12 ? largura * 0.004 : largura * 0.0018;
-    let dir = (rnd() * 8) | 0;
-    const pontos = [[x, y]];
-    for (let s = 0; s < 2 + rnd() * 6; s++) {
-      const comp = (3 + rnd() * 16) * passo, a = (dir * Math.PI) / 4;
-      x += Math.round(Math.cos(a)) * comp; y += Math.round(Math.sin(a)) * comp;
-      pontos.push([x, y]);
-      dir = (dir + (rnd() < 0.5 ? 1 : 7)) % 8;
-    }
-    for (let f = 0; f < feixe; f++) {
-      g.strokeStyle = cobre(0.45 + rnd() * 0.4);
-      g.lineWidth = largTrilha;
+  // Barramentos sob a máscara. Somente os pads e as ilhas de teste expõem o cobre.
+  const barramentos = [
+    [.03,.13,.19,.25, 1], [.07,.72,.16,.18,-1],
+    [.68,.05,.13,.19, 1], [.66,.85,.10,.12,-1],
+    [.18,.89,.13,.16,-1], [.71,.68,.12,.12, 1],
+  ];
+  for (const [x, y, reta, diagonal, sentido] of barramentos) {
+    for (let faixa = 0; faixa < 9; faixa++) {
+      const dy = faixa * .0045;
+      g.strokeStyle = 'rgba(138,108,81,.45)';
+      g.lineWidth = largura * .0016;
       g.beginPath();
-      pontos.forEach(([px, py], i) => (i ? g.lineTo : g.moveTo).call(g, px + f * passo * 0.9, py + f * passo * 0.9));
+      g.moveTo(X(x), Y(y + dy));
+      g.lineTo(X(x + reta), Y(y + dy));
+      g.lineTo(X(x + reta + diagonal), Y(y + dy + diagonal * sentido));
+      g.lineTo(X(x + reta + diagonal + .067), Y(y + dy + diagonal * sentido));
       g.stroke();
     }
   }

@@ -67,7 +67,8 @@ export function iniciarPerguntas() {
 
 export function iniciarPreferenciaEfeitos(aoMudar) {
   const b = document.getElementById('alternar-efeitos');
-  const salvo = localStorage.getItem('rncweb-efeitos') === 'reduzidos';
+  let salvo = false;
+  try { salvo = localStorage.getItem('rncweb-efeitos') === 'reduzidos'; } catch { /* armazenamento indisponível */ }
   const sistema = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const aplicar = (reduzido) => {
     estadoInterface.reduzido = reduzido;

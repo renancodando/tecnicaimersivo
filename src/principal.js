@@ -68,7 +68,7 @@ addEventListener('keydown', pularPorGesto);
 
 // leitura do tempo para testes automatizados; ?t= congela um quadro só no servidor de desenvolvimento
 const estado = { t: 0, qualidade: () => experiencia?.qualidade() ?? 'SVG' };
-Object.defineProperty(window, 'rncweb', { value: Object.freeze({ get t() { return estado.t; }, get qualidade() { return estado.qualidade(); } }) });
+Object.defineProperty(window, 'rncweb', { value: Object.freeze({ get t() { return estado.t; }, get qualidade() { return estado.qualidade(); }, get modelo() { return experiencia?.modelo() ?? 'indisponivel'; }, get quadros() { return experiencia?.quadros() ?? 0; } }) });
 const tFixo = import.meta.env.DEV ? parseFloat(new URLSearchParams(location.search).get('t')) : NaN;
 
 let ultimo = performance.now();
@@ -85,12 +85,10 @@ function quadro(agora) {
   experiencia?.quadro(t, dt, agora);
 }
 
-// o 3D só entra depois do primeiro conteúdo pintado e de uma janela ociosa: o texto nunca espera o WebGL
-const ocioso = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 900 }) : setTimeout(r, 120)));
+// O módulo 3D é carregado em paralelo com o primeiro conteúdo.
 
 async function carregarCena() {
   if (!suportaWebGL2()) return ativarReserva();
-  await ocioso();
   try {
     const { criarExperiencia } = await import('./motor/experiencia.js');
     experiencia = await criarExperiencia({

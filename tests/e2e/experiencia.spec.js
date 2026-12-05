@@ -123,3 +123,21 @@ test('link de pular para o conteúdo e títulos navegáveis por teclado', async 
   await expect(page.locator('.pular-conteudo')).toBeFocused();
   expect(await page.locator('h1').count()).toBe(1);
 });
+
+test('CSP de produção permite decodificar o aparelho e renderizar a cena', async ({ page }) => {
+  await pularIntro(page);
+  const resposta = await page.goto('/?qualidade=low');
+  expect(resposta.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");
+  await esperarCena(page);
+  await page.waitForFunction(() => window.rncweb.modelo === 'pronto' && window.rncweb.quadros > 2);
+  await expect(page.locator('html')).not.toHaveClass(/sem-3d/);
+});
+
+test('falha dos GLB não desativa a gota nem o fluido', async ({ page }) => {
+  await page.route('**/modelos/*.glb', (route) => route.abort());
+  await page.goto('/?qualidade=low');
+  await esperarCena(page);
+  await page.waitForFunction(() => window.rncweb.modelo === 'indisponivel' && window.rncweb.quadros > 2);
+  await expect(page.locator('html')).not.toHaveClass(/sem-3d/);
+  await page.waitForFunction(() => window.rncweb.t > 0.05);
+});

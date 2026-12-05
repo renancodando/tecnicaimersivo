@@ -13,6 +13,9 @@ sys.path.append(os.path.dirname(__file__))
 from base import (GANCHOS, cena_limpa, material, colecao, vazio, objeto, prisma, anel, caixa, cilindro, toro, coroa, fita,  # noqa: E402
                   poligono_extrudado, unir, subtrair, uv_planar)
 
+from autoria_webp import identificar_webp
+from detalhes_internos import pacote, placa_logica, modulos_opticos, parafusos
+
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv and __name__ == '__main__' else []
 SAIDA = os.path.abspath(ARGS[0] if ARGS else 'producao/saida')
 RENDER = '--render' in ARGS
@@ -165,8 +168,8 @@ objeto('camera_barris', unir(*barris), 'grafite', INT, g)
 objeto('camera_vidros', unir(*vidros), 'lente', INT, g)
 objeto('camera_fitas', unir(*fitas_cam), 'flexivel', INT, g)
 objeto('camera_suporte', anel(0.64, 0.64, 0.12, 0.03, 0.03, bisel_ext=0.004, seg=10, z=0.0), 'titanio', INT, g).location = (cx, cy, 0)
-objeto('camera_frontal', unir(caixa(0.09, 0.09, 0.05, 0.01, x=0.05, y=A / 2 - 0.12, z=0.01), caixa(0.07, 0.07, 0.04, 0.008, x=-0.07, y=A / 2 - 0.12, z=0.01)), 'blindagem', INT, g)
-objeto('camera_frontal_lentes', unir(cilindro(0.028, 0.012, seg=24, x=0.05, y=A / 2 - 0.12, z=0.04), cilindro(0.02, 0.012, seg=24, x=-0.07, y=A / 2 - 0.12, z=0.035)), 'lente', INT, g)
+objeto('camera_frontal', unir(caixa(0.09, 0.09, 0.05, 0.01, x=0.0, y=A / 2 - 0.115, z=0.01), caixa(0.07, 0.07, 0.04, 0.008, x=-0.07, y=A / 2 - 0.12, z=0.01)), 'blindagem', INT, g)
+objeto('camera_frontal_lentes', unir(cilindro(0.028, 0.012, seg=24, x=0.0, y=A / 2 - 0.115, z=0.04), cilindro(0.02, 0.012, seg=24, x=-0.07, y=A / 2 - 0.12, z=0.035)), 'lente', INT, g)
 
 # ── PLACA PRINCIPAL ──────────────────────────────────────────────────────────────────────────
 g = camada('placa', INT)
@@ -191,7 +194,7 @@ for lado in range(4):
         o.rotation_euler = (0, 0, ang)
         o.location = (SOC[0] - math.sin(ang) * u, SOC[1] + math.cos(ang) * u, TOPO)
 
-ESCUDOS = [(-0.4 * L, BY + 0.06, 0.34, 0.2), (0.34 * L, BY + 0.02, 0.22, 0.3), (-0.08, BY + 0.21, 0.3, 0.12)]
+ESCUDOS = [(-0.29 * L, BY + 0.06, 0.34, 0.2), (0.34 * L, BY + 0.02, 0.22, 0.3), (-0.13, BY + 0.38, 0.3, 0.12)]
 objeto('blindagens', unir(*[prisma(w, h, 0.028, 0.012, bisel=0.004, segb=2, seg=4, x=x, y=y, z=TOPO + 0.014) for x, y, w, h in ESCUDOS]
                          + [prisma(w - 0.03, h - 0.03, 0.003, 0.008, seg=4, x=x, y=y, z=TOPO + 0.0295) for x, y, w, h in ESCUDOS]), 'blindagem', INT, g)
 CONECTORES = [(SOC[0] - 0.06, BY - 0.17, 0.2, 0.13), (-0.3 * L, BY - 0.13, 0.16, 0.05), (0.3 * L, BY - 0.15, 0.16, 0.05)]
@@ -256,11 +259,12 @@ def colocar(me, x, y, rot):
     o.rotation_euler = (0, 0, rot)
 
 
-# anel de desacoplamento em volta do processador
-for k in range(44):
-    ang = 2 * math.pi * k / 44
-    d = 0.225 + 0.012 * (k % 2)
-    colocar(TIPOS[0][0] if k % 3 else TIPOS[1][0], SOC[0] + math.cos(ang) * d * 1.05, SOC[1] + math.sin(ang) * d, ang + math.pi / 2)
+# Bancos de desacoplamento seguem os lados livres do encapsulamento.
+for lado in (-1, 1):
+    for k in range(11):
+        x, y = SOC[0]+lado*.222, SOC[1]+(k-5)*.021
+        colocar(TIPOS[0][0] if k%3 else TIPOS[1][0], x, y, 0)
+        ocupado.append((x,y,.013,.009))
 for x, y in ((-0.22, BY - 0.32), (0.44, BY - 0.36), (-0.52, BY + 0.38)):
     colocar(indutor, x, y, 0)
 colocados, tentativas = 0, 0
@@ -284,20 +288,18 @@ while colocados < 300 and tentativas < 20000:
             colocados += 1
             ocupado.append((xx, yy, 0.014, 0.014))
 objeto('placa_fita', fita([(0.3 * L, BY - 0.15, TOPO + 0.02), (0.3 * L, BY - 0.33, 0.05), (0.22 * L, -A * 0.02, 0.02)], 0.05, 0.004), 'flexivel', INT, g)
-objeto('placa_parafusos', unir(*[cilindro(0.02, 0.012, seg=20, x=x, y=y, z=TOPO + 0.006, bisel=0.003) for x, y in
-                                 ((-BL / 2 + 0.06, BY + BA / 2 - 0.06), (BL / 2 - 0.06, BY + BA / 2 - 0.06), (-BL / 2 + 0.06, BY - BA / 2 + 0.06), (BL / 2 - 0.06, BY - BA / 2 + 0.06))]),
-       'parafuso', INT, g)
+parafusos(INT, g, 'Fixação da placa', [(sx*(BL/2-.06), BY+sy*(BA/2-.06)) for sx in (-1,1) for sy in (-1,1)], TOPO)
+placa_logica(INT, g, SOC, TOPO)
+modulos_opticos(INT, camadas['cameras'], *CAM)
 
 # ── BATERIA ──────────────────────────────────────────────────────────────────────────────────
 g = camada('bateria', INT)
 BY2 = -A * 0.2
 objeto('bateria_celula', prisma(L * 0.74, A * 0.44, 0.05, 0.05, bisel=0.016, segb=4, seg=10, y=BY2), 'bateria', INT, g)
-raio = [(0.02, 0.12), (-0.06, -0.01), (-0.005, -0.01), (-0.03, -0.12), (0.06, 0.02), (0.005, 0.02)]
-objeto('bateria_raio', poligono_extrudado([(x * 1.6, y * 1.6) for x, y in raio], 0.003, y=BY2 + 0.08, z=0.025), 'cobre', INT, g)
-objeto('bateria_linhas', unir(caixa(L * 0.5, 0.012, 0.002, x=0, y=BY2 - 0.24, z=0.0255), caixa(L * 0.36, 0.012, 0.002, x=0, y=BY2 - 0.29, z=0.0255)), 'titanio', INT, g)
+pacote(INT, g, BY2)
 objeto('bateria_abas', unir(*[caixa(0.12, 0.2, 0.002, 0.004, x=s * 0.25, y=BY2 - A * 0.22 - 0.06, z=-0.024) for s in (-1, 1)]), 'adesivo', INT, g)
-objeto('bateria_fita', fita([(L * 0.28, BY2 + A * 0.22 - 0.02, 0.01), (L * 0.34, BY2 + A * 0.26, 0.05), (L * 0.36, BY2 + A * 0.32, 0.1), (L * 0.3, BY2 + A * 0.37, 0.18)], 0.055, 0.004), 'flexivel', INT, g)
-objeto('bateria_conector', caixa(0.1, 0.06, 0.02, 0.005, x=L * 0.3, y=BY2 + A * 0.37, z=0.19), 'plastico', INT, g)
+objeto('bateria_fita', fita([(L * 0.28, BY2 + A * 0.22 - 0.02, 0.01), (L * 0.34, BY2 + A * 0.26, 0.05), (L * 0.36, BY2 + A * 0.32, 0.045), (L * 0.3, BY2 + A * 0.37, 0.041)], 0.055, 0.004), 'flexivel', INT, g)
+objeto('bateria_conector', caixa(0.1, 0.06, 0.02, 0.005, x=L * 0.3, y=BY2 + A * 0.37, z=0.048), 'plastico', INT, g)
 
 # ── CARCAÇA INTERNA: chapa usinada, bobina de carga, ímãs, motor de vibração, alto-falante ───
 g = camada('carcaca_interna', INT)
@@ -311,8 +313,9 @@ objeto('bobina', unir(*espiras), 'cobre', INT, g)
 objeto('imas', unir(*[coroa(0.405, 0.445, 0.004, seg=6, x=BOB[0], y=BOB[1], z=0.0125, a0=2 * math.pi * k / 18 + 0.02, a1=2 * math.pi * (k + 1) / 18 - 0.02) for k in range(18)]), 'grafite', INT, g)
 objeto('vibracao', unir(caixa(0.46, 0.16, 0.04, 0.02, x=-L * 0.18, y=-A * 0.43, z=0.03), caixa(0.5, 0.03, 0.006, 0.002, x=-L * 0.18, y=-A * 0.43 + 0.09, z=0.012)), 'grafite', INT, g)
 objeto('alto_falante', caixa(0.22, 0.12, 0.04, 0.03, x=L * 0.25, y=-A * 0.43, z=0.03), 'blindagem', INT, g)
-objeto('chapa_parafusos', unir(*[cilindro(0.02, 0.012, seg=20, x=x, y=y, z=0.016, bisel=0.003) for x, y in
-                                 ((-L * 0.4, A * 0.44), (L * 0.4, A * 0.44), (-L * 0.4, -A * 0.36), (L * 0.4, -A * 0.36))]), 'parafuso', INT, g)
+parafusos(INT, g, 'Fixação da chapa', [(sx*L*.4, y) for sx in (-1,1) for y in (A*.44,-A*.36)], .010)
+gravar_motor = [caixa(.11, .005, .001, x=-L*.18, y=-A*.43 + k*.013, z=.0506) for k in (-1,0,1)]
+objeto('Estampagem do motor háptico', unir(*gravar_motor), 'titanio', INT, g)
 
 bpy.context.view_layer.update()
 
@@ -345,7 +348,9 @@ if __name__ == '__main__':
         cena.render.bake.margin = 8
         bpy.ops.object.bake(type='AO')
         img.file_format = 'WEBP'
-        img.save(filepath=os.path.join(SAIDA, f'{nome_img}.webp'), quality=82)
+        arquivo = os.path.join(SAIDA, f'{nome_img}.webp')
+        img.save(filepath=arquivo, quality=82)
+        identificar_webp(arquivo, tam, tam)
         mat.node_tree.nodes.remove(no)
         for o in bpy.data.objects:
             o.hide_render = False

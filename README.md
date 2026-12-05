@@ -44,7 +44,7 @@ Para regenerar o aparelho a partir do Blender (opcional: os GLB já estão em `p
 BLENDER=/caminho/para/blender node producao/gerar-ativos.mjs
 ```
 
-O script roda `producao/blender/celular.py` sem interface, assa a oclusão de ambiente da placa e da chapa no Cycles, exporta `celular-exterior.glb` e `celular-interno.glb` e otimiza os dois com gltf-transform. Com `--render` em `celular.py`, também gera renders de validação no Cycles.
+O gerador executa o Blender sem interface e exporta três modelos com autoria RNCWEB. O protagonista usa o exterior de `producao/blender/protagonista.py`, com vidro laminado, porta USB-C vazada, botões, bandeja SIM e óptica traseira. A vitrine usa `celular-exterior.glb`. As peças da desmontagem vêm de `celular.py` e `detalhes_internos.py`, com bateria selada, gravações, conectores e parafusos de encaixe lobular. O Cycles calcula a oclusão da placa e da chapa. O glTF Transform comprime os modelos para o navegador. Os arquivos editáveis ficam em `producao/saida/`.
 
 Parâmetros de URL úteis:
 
@@ -141,7 +141,7 @@ Medições feitas neste contêiner de desenvolvimento, que não tem GPU: o Chrom
 - E2e (Chromium, desktop e iPhone XS Max emulado): 34 passando e 2 pulados de propósito. Os pulados são casos só de desktop ou só de toque, desligados no outro projeto.
 - Caminho 3D forçado (`?qualidade=medium`): carrega os dois GLB sem erros nem avisos no console. Conferido por captura de tela em 1440×900, mas não por comparação automática de imagem.
 
-**Pacote** (gzip)
+**Pacote com o protagonista revisado** (gzip)
 
 | Arquivo | Tamanho |
 | --- | --- |
@@ -149,8 +149,9 @@ Medições feitas neste contêiner de desenvolvimento, que não tem GPU: o Chrom
 | CSS | 7,5 KB |
 | Módulo 3D (`experiencia`, com GLTFLoader e decodificador meshopt) | 193 KB, carregado depois do primeiro desenho |
 | `celular-exterior.glb` | 51,5 KB (148 KB sem gzip) |
-| `celular-interno.glb` | 62 KB (168 KB sem gzip), só depois da intro |
-| AO da placa e da chapa (WebP) | 53 KB |
+| `protagonista.glb` | 61.2 KiB (exterior exclusivo da animação) |
+| `celular-interno.glb` | 85.5 KiB (carregado em seguida para a desmontagem) |
+| AO da placa e da chapa (WebP) | 56.8 KiB |
 
 **Lighthouse**, caminho padrão (GPU emulada → arte SVG)
 
