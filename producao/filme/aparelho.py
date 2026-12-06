@@ -89,9 +89,9 @@ def relevo(nt, b, tipo, escala, forca, distancia=0.0004, aneis=False):
     nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
 
 
-def materiais_cycles(cor_moldura=(0.93, 0.6, 0.44), cor_traseira=(0.3, 0.18, 0.12)):
+def materiais_cycles(cor_moldura=(0.93, 0.6, 0.44), cor_traseira=(0.05, 0.034, 0.027)):
     pbr('bronze', bisel=0.006, cor=cor_moldura, metal=1.0, rug=0.13, anis=0.0)
-    pbr('vidroTraseiro', bisel=0.004, cor=cor_traseira, metal=0.0, rug=0.36, verniz=0.6, verniz_rug=0.22)
+    pbr('vidroTraseiro', bisel=0.004, cor=cor_traseira, metal=0.0, rug=0.16, verniz=1.0, verniz_rug=0.05)
     pbr('vidro', bisel=0.003, cor=(1, 1, 1), transm=1.0, rug=0.0, ior=1.5)
     pbr('safira', cor=(1, 1, 1), transm=1.0, rug=0.0, ior=1.77, filme=160.0, filme_ior=1.38)
     pbr('lente', cor=(0.004, 0.004, 0.006), rug=0.03, verniz=1.0, verniz_rug=0.0, filme=380.0, filme_ior=1.38)

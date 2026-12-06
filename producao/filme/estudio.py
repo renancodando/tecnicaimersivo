@@ -1,249 +1,225 @@
-# RNCWEB · estúdio do filme no Cycles: fundo marfim exato, céu de reflexo direcional, faixas de luz cobre e névoa até o fundo
-import math
-
+# RNCWEB · estúdio do filme no Cycles: fundo marfim que só a câmera e a luz transmitida pelo líquido enxergam, ambiente
+# escuro com faixas quentes para os reflexos e líquido dielétrico com absorção de Beer–Lambert (preto a partir de ~50 µm)
 import bpy
 from mathutils import Vector
 
-# cor linear que o Khronos PBR Neutral devolve como o marfim da página (#f4e8db), medida no PNG final com névoa e compositor
-FUNDO = (1.105, 0.983, 0.866)
+# sRGB (244, 229, 219) medido no marfim das referências; a vista Khronos PBR Neutral (feita para produto: comprime o
+# brilho sem girar o matiz do cobre) devolve exatamente isso a partir desta entrada linear (curva invertida por Newton)
+MARFIM = (1.16441, 1.00881, 0.9124)
 
 
-def _ligar(nt, a, b):
-    nt.links.new(a, b)
-
-
-def _mat(nt, op, a=None, b=None, c=None):
-    m = nt.nodes.new('ShaderNodeMath')
-    m.operation = op
-    for k, v in enumerate((a, b, c)):
-        if v is None:
-            continue
-        if isinstance(v, (int, float)):
-            m.inputs[k].default_value = v
+def _no(nt, tipo, **kw):
+    n = nt.nodes.new(tipo)
+    for k, v in kw.items():
+        if k.startswith('in_'):
+            n.inputs[k[3:].replace('_', ' ')].default_value = v
         else:
-            _ligar(nt, v, m.inputs[k])
-    return m.outputs[0]
+            setattr(n, k, v)
+    return n
 
 
 def _faixa(nt, valor, de, ate):
-    r = nt.nodes.new('ShaderNodeMapRange')
-    r.interpolation_type = 'SMOOTHSTEP'
+    r = _no(nt, 'ShaderNodeMapRange', interpolation_type='SMOOTHSTEP')
     r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = de, ate
-    _ligar(nt, valor, r.inputs['Value'])
+    nt.links.new(valor, r.inputs['Value'])
     return r.outputs['Result']
 
 
-def mundo(cena):
-    """estúdio de produto: ciclorama marfim no horizonte de trás (o líquido distante espelha o fundo e some nele),
-    teto escuro com zênite morno e frente escura — é o contraste que desenha vidro, metal e líquido"""
+def _escala(nt, cor, fator):
+    v = _no(nt, 'ShaderNodeVectorMath', operation='SCALE')
+    v.inputs[0].default_value = cor
+    nt.links.new(fator, v.inputs['Scale'])
+    return v.outputs['Vector']
+
+
+def _soma(nt, a, b):
+    v = _no(nt, 'ShaderNodeVectorMath', operation='ADD')
+    nt.links.new(a, v.inputs[0])
+    nt.links.new(b, v.inputs[1])
+    return v.outputs['Vector']
+
+
+def mundo(cena, fundo=0.05, faixas=(), suave_az=2.0, suave_z=0.02, base=(0.004, 0.0034, 0.003)):
+    """estúdio visto pelos reflexos: preto aveludado com nível `fundo` (fração do marfim) e faixas de luz retangulares em
+    (azimute, seno da elevação), bordas suaves; azimute 0 = para trás da cena (+y), positivo à direita. A câmera e o raio
+    que atravessou o líquido veem o fundo inteiro em marfim, como na página.
+    faixa: {'i': intensidade, 'cor': rgb ou 'marfim', 'az': (de, até) em graus, 'z': (de, até)[, 'suave_az', 'suave_z']}"""
     w = bpy.data.worlds.new('estudio')
     cena.world = w
     w.use_nodes = True
     nt = w.node_tree
     nt.nodes.clear()
-    n = nt.nodes.new
-    coord, sep = n('ShaderNodeTexCoord'), n('ShaderNodeSeparateXYZ')
-    _ligar(nt, coord.outputs['Generated'], sep.inputs[0])
+    L = nt.links.new
+    lp = _no(nt, 'ShaderNodeLightPath')
+    ve_fundo = _no(nt, 'ShaderNodeMath', operation='MAXIMUM')
+    L(lp.outputs['Is Camera Ray'], ve_fundo.inputs[0])
+    L(lp.outputs['Is Transmission Ray'], ve_fundo.inputs[1])
+    coord = _no(nt, 'ShaderNodeTexCoord')
+    sep = _no(nt, 'ShaderNodeSeparateXYZ')
+    L(coord.outputs['Generated'], sep.inputs[0])
     z = sep.outputs['Z']
-    elevacao = _mat(nt, 'DIVIDE', z, 0.11)
-    faixa = _mat(nt, 'EXPONENT', _mat(nt, 'MULTIPLY', _mat(nt, 'MULTIPLY', elevacao, elevacao), -1.0))
-    tras = _faixa(nt, sep.outputs['Y'], -0.3, 0.65)
-    ciclorama = _mat(nt, 'MULTIPLY', faixa, tras)
-    zenite = _faixa(nt, z, 0.25, 1.0)
-    a, b, soma, base = n('ShaderNodeVectorMath'), n('ShaderNodeVectorMath'), n('ShaderNodeVectorMath'), n('ShaderNodeVectorMath')
-    a.operation, a.inputs[0].default_value = 'SCALE', tuple(c * 0.14 for c in FUNDO)
-    _ligar(nt, ciclorama, a.inputs['Scale'])
-    b.operation, b.inputs[0].default_value = 'SCALE', (0.15, 0.12, 0.1)
-    _ligar(nt, zenite, b.inputs['Scale'])
-    soma.operation = 'ADD'
-    _ligar(nt, a.outputs['Vector'], soma.inputs[0])
-    _ligar(nt, b.outputs['Vector'], soma.inputs[1])
-    base.operation, base.inputs[1].default_value = 'ADD', (0.011, 0.008, 0.0065)
-    _ligar(nt, soma.outputs['Vector'], base.inputs[0])
-    ceu, camera = n('ShaderNodeBackground'), n('ShaderNodeBackground')
-    _ligar(nt, base.outputs['Vector'], ceu.inputs['Color'])
-    camera.inputs['Color'].default_value = (*FUNDO, 1)
-    caminho, mix, saida = n('ShaderNodeLightPath'), n('ShaderNodeMixShader'), n('ShaderNodeOutputWorld')
-    _ligar(nt, caminho.outputs['Is Camera Ray'], mix.inputs['Fac'])
-    _ligar(nt, ceu.outputs[0], mix.inputs[1])
-    _ligar(nt, camera.outputs[0], mix.inputs[2])
-    _ligar(nt, mix.outputs[0], saida.inputs['Surface'])
+    atan = _no(nt, 'ShaderNodeMath', operation='ARCTAN2')
+    L(sep.outputs['X'], atan.inputs[0])
+    L(sep.outputs['Y'], atan.inputs[1])
+    graus = _no(nt, 'ShaderNodeMath', operation='MULTIPLY')
+    L(atan.outputs[0], graus.inputs[0])
+    graus.inputs[1].default_value = 57.29577951308232
+    az = graus.outputs[0]
+
+    def janela(v, de, ate, w):
+        m = _no(nt, 'ShaderNodeMath', operation='MULTIPLY')
+        L(_faixa(nt, v, de - w, de + w), m.inputs[0])
+        L(_faixa(nt, v, ate + w, ate - w), m.inputs[1])
+        return m.outputs[0]
+
+    estudio = _escala(nt, tuple(c * fundo for c in MARFIM), _faixa(nt, z, -2.0, -1.0))
+    for f in faixas:
+        cor = MARFIM if f.get('cor', 'marfim') == 'marfim' else tuple(f['cor'])
+        m = _no(nt, 'ShaderNodeMath', operation='MULTIPLY')
+        L(janela(az, *f['az'], f.get('suave_az', suave_az)), m.inputs[0])
+        L(janela(z, *f['z'], f.get('suave_z', suave_z)), m.inputs[1])
+        estudio = _soma(nt, estudio, _escala(nt, tuple(c * f['i'] for c in cor), m.outputs[0]))
+    estudio = _soma(nt, estudio, _escala(nt, base, _faixa(nt, z, -2.0, -1.0)))
+    mix = _no(nt, 'ShaderNodeMix', data_type='RGBA')
+    L(ve_fundo.outputs[0], mix.inputs['Factor'])
+    L(estudio, mix.inputs[6])
+    mix.inputs[7].default_value = (*MARFIM, 1.0)
+    bg = _no(nt, 'ShaderNodeBackground')
+    L(mix.outputs[2], bg.inputs['Color'])
+    saida = _no(nt, 'ShaderNodeOutputWorld')
+    L(bg.outputs[0], saida.inputs['Surface'])
     return w
 
 
-# as luzes andam presas ao rig da câmera (só translação): a direção é calculada a partir desta posição de referência
-REFERENCIA = Vector((0.5, -10.5, 1.5))
-
-
-def luz(cena, nome, pos, alvo, cor, potencia, sx, sy):
+def luz(cena, nome, pos, alvo, cor, potencia, sx, sy, forma='RECTANGLE'):
     d = bpy.data.lights.new(nome, 'AREA')
-    d.shape, d.size, d.size_y, d.color, d.energy = 'RECTANGLE', sx, sy, cor, potencia
+    d.shape, d.size, d.size_y, d.color, d.energy = forma, sx, sy, cor, potencia
     o = bpy.data.objects.new(nome, d)
     cena.collection.objects.link(o)
-    o.location = Vector(pos) - REFERENCIA
-    o.rotation_euler = (Vector(alvo) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+    o.location = pos
+    o.rotation_mode = 'QUATERNION'
+    o.rotation_quaternion = (Vector(alvo) - Vector(pos)).to_track_quat('-Z', 'Y')
     o.visible_camera = False
     return o
 
 
-def cartao(cena, nome, pos, alvo, largura, altura, cor, forca, borda=0.4, giro=0.0):
-    """placa emissiva invisível à câmera com borda em degradê: reflete como um softbox difusor de verdade,
-    sem o retângulo chapado e estourado que uma luz de área deixa no vidro e no líquido"""
-    me = bpy.data.meshes.new(nome)
-    me.from_pydata([(-largura / 2, -altura / 2, 0), (largura / 2, -altura / 2, 0), (largura / 2, altura / 2, 0), (-largura / 2, altura / 2, 0)], [], [(0, 1, 2, 3)])
-    m = bpy.data.materials.new(nome)
+# estúdio do filme: preto aveludado com faixas de luz em (azimute, seno da elevação), tudo saído de renderização inversa
+# (mapa de direções refletidas do Cycles × Fresnel × faixas, pela curva PBR Neutral, contra o tom medido nas referências):
+# as 4 primeiras vêm da piscina da R01; as 5 seguintes, da gota, fora da banda que a piscina reflete; as 4 últimas e o
+# preto mais fundo, do ajuste conjunto que acrescentou a piscina e as lâminas da R02 sem deixar a R01 piorar
+AMBIENTE = {
+    'fundo': 0.057, 'suave_az': 3.1037, 'suave_z': 0.0772,
+    'faixas': (
+        {'i': 10.3425, 'az': (-0.1226, -3.1707), 'z': (0.0726, 0.4187)},
+        {'i': 2.0346, 'cor': (1.0, 0.38, 0.1), 'az': (2.5574, 21.1135), 'z': (0.1034, 0.0233)},
+        {'i': 2.0899, 'az': (-3.0337, 3.0337), 'z': (0.2689, 0.2861)},
+        {'i': 1.4964, 'az': (-90.0, 90.0), 'z': (0.4868, 1.2)},
+        {'i': 19.646, 'az': (-120.761, -84.723), 'z': (0.2864, 0.5862), 'suave_az': 11.0475, 'suave_z': 0.0697},
+        {'i': 2.0906, 'az': (-116.747, -58.736), 'z': (0.3716, 0.4656), 'suave_az': 11.0475, 'suave_z': 0.0697},
+        {'i': 2.8026, 'az': (102.427, 130.584), 'z': (0.3897, 0.6367), 'suave_az': 11.0475, 'suave_z': 0.0697},
+        {'i': 1.5239, 'az': (13.72, 139.554), 'z': (-0.1596, 0.4415), 'suave_az': 11.0475, 'suave_z': 0.0697},
+        {'i': 2.9674, 'az': (-37.892, 147.411), 'z': (0.6482, 0.6588), 'suave_az': 11.0475, 'suave_z': 0.0697},
+        {'i': 2.62, 'cor': (1.0055, 0.4012, 0.1274), 'az': (-84.499, -84.403), 'z': (0.0364, 0.1418), 'suave_az': 5.2429, 'suave_z': 0.1601},
+        {'i': 1.2511, 'cor': (1.1191, 0.8354, 0.6883), 'az': (144.713, 149.626), 'z': (-0.1833, 0.0331), 'suave_az': 5.2429, 'suave_z': 0.1601},
+        {'i': 0.8914, 'cor': (1.1328, 0.8878, 0.7561), 'az': (-177.76, -96.073), 'z': (0.6858, 0.9611), 'suave_az': 5.2429, 'suave_z': 0.1601},
+        {'i': 9.3662, 'cor': (1.1076, 0.7915, 0.6316), 'az': (60.843, 145.135), 'z': (-0.1458, -0.1399), 'suave_az': 5.2429, 'suave_z': 0.1601},
+    ),
+}
+
+# luzes de área extras por cena (o estúdio do líquido é todo feito pelas faixas do ambiente)
+LUZES = {}
+
+
+def iluminar(cena, ajustes=None, alvo=(0.0, 0.0, 3.0)):
+    """luzes de área invisíveis à câmera; `ajustes` sobrepõe campos por luz e potência 0 apaga a luz"""
+    luzes = {}
+    for nome, base in LUZES.items():
+        p = {**base, **((ajustes or {}).get(nome, {}))}
+        if p['potencia'] > 0:
+            luzes[nome] = luz(cena, nome, p['pos'], p.get('alvo', alvo), p['cor'], p['potencia'], *p['tamanho'])
+    for nome, p in (ajustes or {}).items():
+        if nome not in LUZES:
+            luzes[nome] = luz(cena, nome, p['pos'], p.get('alvo', alvo), p['cor'], p['potencia'], *p['tamanho'])
+    return luzes
+
+
+def material_liquido(densidade=400.0, cor_absorcao=(0.80, 0.50, 0.0), rugosidade=0.03, ior=1.47):
+    """óleo escuro: dielétrico com absorção homogênea σ_a = densidade·(1 − cor) ≈ (80, 200, 400) por mm (1 u = 1 mm).
+    Corpo, fio e as lâminas da coroa (50–350 µm) saem pretos e o desenho vem só dos reflexos, como nas referências;
+    só a borda finíssima do aro ainda deixa passar um âmbar escuro"""
+    m = bpy.data.materials.new('liquido')
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
-    coord, sep = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeSeparateXYZ')
-    _ligar(nt, coord.outputs['Generated'], sep.inputs[0])
+    b = _no(nt, 'ShaderNodeBsdfPrincipled', in_Roughness=rugosidade, in_IOR=ior, in_Transmission_Weight=1.0)
+    b.inputs['Base Color'].default_value = (1.0, 1.0, 1.0, 1.0)
+    v = _no(nt, 'ShaderNodeVolumeAbsorption', in_Density=densidade)
+    v.inputs['Color'].default_value = (*cor_absorcao, 1.0)
+    o = _no(nt, 'ShaderNodeOutputMaterial')
+    nt.links.new(b.outputs[0], o.inputs['Surface'])
+    nt.links.new(v.outputs[0], o.inputs['Volume'])
+    m.cycles.homogeneous_volume = True
+    return m
 
-    def perfil(eixo):
-        centro = _mat(nt, 'SUBTRACT', 0.5, _mat(nt, 'ABSOLUTE', _mat(nt, 'SUBTRACT', sep.outputs[eixo], 0.5)))
-        return _faixa(nt, centro, 0.0, borda * 0.5)
 
-    intensidade = _mat(nt, 'MULTIPLY', _mat(nt, 'MULTIPLY', perfil('X'), perfil('Y')), forca)
-    emissao, saida = nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeOutputMaterial')
-    emissao.inputs['Color'].default_value = (*cor, 1)
-    _ligar(nt, intensidade, emissao.inputs['Strength'])
-    _ligar(nt, emissao.outputs[0], saida.inputs['Surface'])
+def fundo_da_piscina(cena, z=-6.0, lado=4000.0):
+    """a piscina não tem fim visível, mas o volume precisa fechar: sem um fundo, o raio refratado escapa para o infinito
+    sem passar pela absorção e o líquido parece vidro claro"""
+    import bmesh
+    me = bpy.data.meshes.new('fundo')
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=lado / 2)
+    bm.to_mesh(me)
+    bm.free()
+    m = bpy.data.materials.new('fundo')
+    m.use_nodes = True
+    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
+    m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1.0
     me.materials.append(m)
-    o = bpy.data.objects.new(nome, me)
+    o = bpy.data.objects.new('fundo', me)
+    o.location = (0, 0, z)
     cena.collection.objects.link(o)
-    o.location = Vector(pos) - REFERENCIA
-    q = (Vector(alvo) - Vector(pos)).to_track_quat('Z', 'Y')
-    if giro:
-        from mathutils import Quaternion
-        q = q @ Quaternion((0, 0, 1), math.radians(giro))
-    o.rotation_euler = q.to_euler()
-    o.visible_camera = o.visible_shadow = False
     return o
 
 
-def iluminar(cena):
-    """chave difusa (fora dos reflexos), placas em degradê para o que o vidro e o líquido espelham, réguas cobre de recorte"""
-    cobre = (1.0, 0.36, 0.09)
-    chave = luz(cena, 'chave', (-5.5, -4.5, 8.0), (1.0, 0.5, 1.2), (1.0, 0.9, 0.8), 2200, 5.0, 3.5)
-    chave.visible_glossy = False
-    return {
-        'chave': chave,
-        'teto': cartao(cena, 'teto', (0.8, -1.0, 10.5), (0.8, 1.5, 0.0), 13.0, 6.0, (1.0, 0.9, 0.8), 2.0, borda=0.8),
-        'faixa_direita': luz(cena, 'faixa_direita', (9.0, 4.0, 1.4), (1.0, 0.5, 0.8), cobre, 5200, 0.35, 9.0),
-        'faixa_esquerda': luz(cena, 'faixa_esquerda', (-8.5, 5.0, 1.0), (0.5, 0.5, 0.6), cobre, 4200, 0.35, 9.0),
-        # réguas diagonais atrás da câmera: o traço cobre que atravessa a tela e o vidro, como nas referências
-        'regua_esquerda': cartao(cena, 'regua_esquerda', (-3.0, -17.5, 3.0), (1.8, 0.4, 2.0), 0.9, 8.0, (1.0, 0.45, 0.16), 34.0, borda=0.9, giro=-34),
-        'regua_direita': cartao(cena, 'regua_direita', (4.6, -16.5, 2.2), (1.8, 0.4, 2.0), 0.6, 7.0, (1.0, 0.52, 0.24), 22.0, borda=0.9, giro=28),
-        'recorte_alto': luz(cena, 'recorte_alto', (3.5, 7.0, 6.5), (1.2, 0.0, 1.2), (1.0, 0.62, 0.38), 1500, 2.0, 2.0),
-        # placa cobre baixa atrás do assunto: filetes nas cristas das ondas, com núcleo quente e borda que morre suave
-        'faixa_fundo': cartao(cena, 'faixa_fundo', (0.5, 17.0, 2.2), (0.5, 0.0, 0.0), 26.0, 0.55, (1.0, 0.44, 0.15), 24.0, borda=0.9),
-    }
+def camera(cena, pos, alvo, lente=85.0, foco=None, f=0.0):
+    d = bpy.data.cameras.new('camera')
+    d.lens, d.sensor_width, d.sensor_fit = lente, 36.0, 'HORIZONTAL'
+    d.clip_start, d.clip_end = 0.05, 5000.0
+    o = bpy.data.objects.new('camera', d)
+    cena.collection.objects.link(o)
+    o.location = pos
+    o.rotation_mode = 'QUATERNION'
+    o.rotation_quaternion = (Vector(alvo) - Vector(pos)).to_track_quat('-Z', 'Y')
+    if f > 0:
+        d.dof.use_dof = True
+        d.dof.focus_distance = foco if foco else (Vector(alvo) - Vector(pos)).length
+        d.dof.aperture_fstop = f
+    cena.camera = o
+    return o
 
 
-def liquido():
-    """óleo escuro: quase nada de difuso, Fresnel puro; o brilho vem do céu e das faixas cobre"""
-    m = bpy.data.materials.new('liquido')
-    m.use_nodes = True
-    b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.009, 0.0052, 0.0036, 1)
-    b.inputs['Roughness'].default_value = 0.055
-    b.inputs['IOR'].default_value = 1.47
-    m['rncweb'] = 'RNCWEB'
-    return m
-
-
-def nevoa(cena):
-    """a névoa mistura o fundo distante com a cor exata do céu da câmera: o líquido some no marfim sem linha de horizonte"""
-    cena.view_layers[0].use_pass_mist = True
-    cena.world.mist_settings.falloff = 'QUADRATIC'
-    cena.use_nodes = True
-    nt = cena.node_tree
-    nt.nodes.clear()
-    camada, mix, saida = nt.nodes.new('CompositorNodeRLayers'), nt.nodes.new('CompositorNodeMixRGB'), nt.nodes.new('CompositorNodeComposite')
-    mix.inputs[2].default_value = (*FUNDO, 1)
-    nt.links.new(camada.outputs['Mist'], mix.inputs['Fac'])
-    nt.links.new(camada.outputs['Image'], mix.inputs[1])
-    nt.links.new(mix.outputs[0], saida.inputs['Image'])
-
-
-def chave_nevoa(cena, quadro, inicio, profundidade):
-    ms = cena.world.mist_settings
-    ms.start, ms.depth = inicio, profundidade
-    ms.keyframe_insert('start', frame=quadro)
-    ms.keyframe_insert('depth', frame=quadro)
-
-
-def configurar(cena, largura, altura, amostras=40, limiar=0.03):
-    r, c = cena.render, cena.cycles
-    r.engine = 'CYCLES'
+def configurar(cena, largura, altura, amostras=128, ruido=0.02):
+    cena.render.engine = 'CYCLES'
+    c = cena.cycles
     c.device = 'CPU'
-    r.resolution_x, r.resolution_y, r.resolution_percentage = largura, altura, 100
-    c.samples, c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = amostras, True, limiar, 8
-    c.use_denoising, c.denoiser, c.denoising_prefilter = True, 'OPENIMAGEDENOISE', 'ACCURATE'
-    c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 10, 2, 4, 8, 8
-    c.volume_bounces = 0
+    c.samples = amostras
+    c.use_adaptive_sampling = True
+    c.adaptive_threshold = ruido
+    c.use_denoising = True
+    c.denoiser = 'OPENIMAGEDENOISE'
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 24, 2, 8
+    c.transmission_bounces, c.transparent_max_bounces, c.volume_bounces = 20, 8, 0
     c.caustics_reflective = c.caustics_refractive = False
-    c.sample_clamp_indirect = 6.0
-    c.blur_glossy = 0.8
-    r.use_persistent_data = True
-    r.use_motion_blur, r.motion_blur_shutter = True, 0.35
-    r.dither_intensity = 0.6
-    # PBR Neutral: cor de marca fiel até o joelho e realces comprimidos sem virar amarelo-chapado
+    c.blur_glossy = 0.6
+    c.sample_clamp_indirect = 12.0
+    r = cena.render
+    r.resolution_x, r.resolution_y, r.resolution_percentage = largura, altura, 100
+    r.image_settings.file_format = 'PNG'
+    r.image_settings.color_mode = 'RGB'
+    r.image_settings.color_depth = '8'
     cena.view_settings.view_transform = 'Khronos PBR Neutral'
     cena.view_settings.look = 'None'
-    r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.color_depth = 'PNG', 'RGB', '8'
-    r.image_settings.compression = 15
-    r.film_transparent = False
-    r.fps = 24
-
-
-def materia_que_vira(nome, liquido, destino=None, eixo='Y', de=1.0, ate=-1.0, quadros=(1, 2), largura=0.05, gotas=0.12):
-    """líquido que escorre e revela o que está por baixo: uma frente com dedos de gota desce pelo eixo local entre
-    os dois quadros; acima dela fica `destino` (ou nada), abaixo segue o líquido, com um menisco brilhando na borda"""
-    m = bpy.data.materials.new(nome)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    n = nt.nodes.new
-    coord, sep = n('ShaderNodeTexCoord'), n('ShaderNodeSeparateXYZ')
-    _ligar(nt, coord.outputs['Object'], sep.inputs[0])
-    eixos = 'XYZ'
-    lado = eixos[(eixos.index(eixo) + 1) % 3] if eixo != 'X' else 'Z'
-    # ruído esticado ao longo do eixo: vira filetes verticais, então a frente desce em dedos e não em linha reta
-    estica = n('ShaderNodeCombineXYZ')
-    _ligar(nt, _mat(nt, 'MULTIPLY', sep.outputs[lado], 7.0), estica.inputs[0])
-    _ligar(nt, _mat(nt, 'MULTIPLY', sep.outputs[eixo], 0.8), estica.inputs[1])
-    ruido = n('ShaderNodeTexNoise')
-    ruido.inputs['Scale'].default_value, ruido.inputs['Detail'].default_value = 1.0, 2.0
-    _ligar(nt, estica.outputs[0], ruido.inputs['Vector'])
-    nivel = n('ShaderNodeValue')
-    nivel.label = 'nivel'
-    for q, v in zip(quadros, (de, ate)):
-        nivel.outputs[0].default_value = v
-        nivel.outputs[0].keyframe_insert('default_value', frame=q)
-    posicao = _mat(nt, 'MULTIPLY_ADD', _mat(nt, 'SUBTRACT', ruido.outputs['Fac'], 0.5), gotas * 2, sep.outputs[eixo])
-    revelado = _faixa(nt, _mat(nt, 'SUBTRACT', posicao, nivel.outputs[0]), -largura, largura)
-    # menisco: lombada fina logo abaixo da frente, só na normal (é ela que pega o filete de luz)
-    dist = _mat(nt, 'DIVIDE', _mat(nt, 'SUBTRACT', posicao, _mat(nt, 'SUBTRACT', nivel.outputs[0], largura * 1.5)), largura * 1.2)
-    lombada = _mat(nt, 'EXPONENT', _mat(nt, 'MULTIPLY', _mat(nt, 'MULTIPLY', dist, dist), -1.0))
-    relevo = n('ShaderNodeBump')
-    relevo.inputs['Strength'].default_value, relevo.inputs['Distance'].default_value = 0.8, 0.02
-    _ligar(nt, lombada, relevo.inputs['Height'])
-    fonte = liquido.node_tree.nodes['Principled BSDF']
-    bsdf = n('ShaderNodeBsdfPrincipled')
-    for entrada in ('Base Color', 'Roughness', 'IOR'):
-        bsdf.inputs[entrada].default_value = fonte.inputs[entrada].default_value
-    _ligar(nt, relevo.outputs['Normal'], bsdf.inputs['Normal'])
-    mix, saida = n('ShaderNodeMixShader'), n('ShaderNodeOutputMaterial')
-    _ligar(nt, revelado, mix.inputs['Fac'])
-    _ligar(nt, bsdf.outputs[0], mix.inputs[1])
-    if destino is None:
-        _ligar(nt, n('ShaderNodeBsdfTransparent').outputs[0], mix.inputs[2])
-        m.blend_method = 'HASHED'
-    else:
-        grupo = n('ShaderNodeGroup')
-        grupo.node_tree = destino
-        _ligar(nt, grupo.outputs[0], mix.inputs[2])
-    _ligar(nt, mix.outputs[0], saida.inputs['Surface'])
-    m['rncweb'] = 'RNCWEB'
-    return m
+    cena.view_settings.exposure = 0.0
+    cena.view_settings.gamma = 1.0
+    cena.display_settings.display_device = 'sRGB'
