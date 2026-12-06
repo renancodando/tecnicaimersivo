@@ -1,5 +1,7 @@
 // RNCWEB · fluxo imersivo: intro, sincronia com o scroll, navegação, acessibilidade e reserva sem WebGL
 import { test, expect } from '@playwright/test';
+import { PRIMEIRO_TOQUE } from '../../src/fluido/lente.js';
+import { FIM } from '../../src/fluido/vidro.js';
 
 const pularIntro = (page) => page.addInitScript(() => sessionStorage.setItem('rncweb-intro-vista', '1'));
 const esperarCena = (page) => page.waitForFunction(() => window.rncweb && window.rncweb.qualidade !== 'SVG', null, { timeout: 30_000 });
@@ -140,4 +142,60 @@ test('falha dos GLB não desativa a gota nem o fluido', async ({ page }) => {
   await page.waitForFunction(() => window.rncweb.modelo === 'indisponivel' && window.rncweb.quadros > 2);
   await expect(page.locator('html')).not.toHaveClass(/sem-3d/);
   await page.waitForFunction(() => window.rncweb.t > 0.05);
+});
+
+// mesma régua de medirAncoras: abertura em três terços (t 0–2) e depois um capítulo por seção
+const rolarParaT = (page, alvo) => page.evaluate((tAlvo) => {
+  const ab = document.getElementById('abertura');
+  const topo = ab.getBoundingClientRect().top + scrollY;
+  const ancoras = [0, 1, 2].map((i) => ({ y: topo + (i * ab.offsetHeight) / 3, t: i }));
+  document.querySelectorAll('.secao[data-capitulo]').forEach((el) => ancoras.push({ y: el.getBoundingClientRect().top + scrollY, t: Number(el.dataset.capitulo) }));
+  ancoras.sort((a, b) => a.t - b.t);
+  for (let i = 1; i < ancoras.length; i++) {
+    const a = ancoras[i - 1], b = ancoras[i];
+    if (tAlvo <= b.t) { scrollTo(0, a.y + ((b.y - a.y) * (tAlvo - a.t)) / (b.t - a.t)); return; }
+  }
+}, alvo);
+
+test('respingo no vidro só nasce depois que uma gota real o cruza e o vidro termina limpo com a intro', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/?qualidade=low');
+  await esperarCena(page);
+  // gravador dentro da página: cada leitura traz o τ em que a película foi amostrada, então o par é sempre coerente
+  const amostras = await page.evaluate(() => new Promise((fim) => {
+    const lista = [];
+    const ler = () => {
+      const v = window.rncweb.vidro;
+      if (v) lista.push({ t: window.rncweb.t, tau: v.tau, gotas: v.gotas, ativo: document.getElementById('respingos').classList.contains('ativo') });
+      if (window.rncweb.t >= 3 && !document.body.classList.contains('intro-ativa')) fim(lista); else requestAnimationFrame(ler);
+    };
+    requestAnimationFrame(ler);
+  }));
+  const antes = amostras.filter((a) => a.tau < PRIMEIRO_TOQUE);
+  const durante = amostras.filter((a) => a.gotas > 0);
+  expect(antes.length, 'a intro precisa passar pelo voo das gotas').toBeGreaterThan(5);
+  expect(antes.every((a) => a.gotas === 0 && !a.ativo), 'gota no vidro antes de qualquer trajetória cruzá-lo').toBe(true);
+  expect(durante.length, 'nenhuma gota chegou ao vidro').toBeGreaterThan(0);
+  expect(Math.min(...durante.map((a) => a.tau))).toBeGreaterThanOrEqual(PRIMEIRO_TOQUE);
+  expect(amostras.every((a) => a.ativo === a.gotas > 0)).toBe(true);
+  expect(amostras.filter((a) => a.tau >= FIM).every((a) => a.gotas === 0)).toBe(true);
+  expect(amostras.at(-1).gotas).toBe(0);
+});
+
+test('película do vidro acompanha o scroll nos dois sentidos', async ({ page }) => {
+  await pularIntro(page);
+  await page.goto('/?qualidade=low');
+  await esperarCena(page);
+  const ler = async (t) => {
+    await rolarParaT(page, t);
+    await page.waitForFunction((alvo) => Math.abs(window.rncweb.t - alvo) < 0.02 && window.rncweb.vidro, t);
+    await page.waitForTimeout(120);
+    return page.evaluate(() => window.rncweb.vidro);
+  };
+  expect((await ler(1.2)).gotas).toBe(0);
+  const ida = await ler(1.75);
+  expect(ida.gotas).toBeGreaterThan(0);
+  expect((await ler(3.2)).gotas).toBe(0);
+  const volta = await ler(1.75);
+  expect(volta).toEqual(ida);
 });

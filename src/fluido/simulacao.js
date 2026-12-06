@@ -1,8 +1,8 @@
 /*! RNCWEB · balística determinística da explosão: mesma semente, mesmo estado em qualquer t (ida e volta do scroll) */
 import { aleatorioSemeado } from '../utilitarios/matematica.js';
 
-const G = -9.2;
-const ARRASTO = 1.6;
+export const G = -9.2;
+export const ARRASTO = 1.6;
 
 export function criarGotas(quantidade, semente = 7) {
   const rnd = aleatorioSemeado(semente);
@@ -20,9 +20,11 @@ export function criarGotas(quantidade, semente = 7) {
 }
 
 // posição analítica com arrasto linear: x(τ) = x0 + v(1 - e^{-kτ})/k ; y ganha a gravidade com a mesma resposta
+// cada gota pode ter o próprio arrasto (as grandes e rápidas que chegam ao vidro quase não freiam)
 export function posicaoGota(g, origem, tau, saida) {
-  const f = (1 - Math.exp(-ARRASTO * tau)) / ARRASTO;
-  const gy = (G / ARRASTO) * (tau - f);
+  const k = g.arrasto ?? ARRASTO;
+  const f = (1 - Math.exp(-k * tau)) / k;
+  const gy = (G / k) * (tau - f);
   saida[0] = origem[0] + g.v[0] * f;
   saida[1] = origem[1] + g.v[1] * f + gy;
   saida[2] = origem[2] + g.v[2] * f;
@@ -30,9 +32,10 @@ export function posicaoGota(g, origem, tau, saida) {
 }
 
 export function velocidadeGota(g, tau, saida) {
-  const e = Math.exp(-ARRASTO * tau);
+  const k = g.arrasto ?? ARRASTO;
+  const e = Math.exp(-k * tau);
   saida[0] = g.v[0] * e;
-  saida[1] = g.v[1] * e + (G / ARRASTO) * (1 - e);
+  saida[1] = g.v[1] * e + (G / k) * (1 - e);
   saida[2] = g.v[2] * e;
   return saida;
 }

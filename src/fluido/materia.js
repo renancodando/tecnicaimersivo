@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { AMBIENTE, RUIDO, LIQUIDO, PISO } from '../glsl/comum.js';
 import { Y_PISO } from './piso.js';
 import { criarGotas, posicaoGota, calcularImpactos } from './simulacao.js';
+import { planejarLente, quantasNaLente, ORIGEM_LOCAL } from './lente.js';
 import { criarTexturaLogo } from './logo.js';
 import { passo, limitar, suave } from '../utilitarios/matematica.js';
 
-const MAX = 16;
+const MAX = 22;
 
 // segundos reais desde o impacto, derivados de t (a intro e o scroll compartilham a mesma régua)
 export const tauDaExplosao = (t) => (t < 1.3 ? (t - 1) / 0.3 * 0.5 : 0.5 + (t - 1.3) / 0.7 * 1.3);
@@ -182,17 +183,20 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
   malha.frustumCulled = false;
   malha.renderOrder = 2;
 
-  let numGotas = Math.min(MAX, qualidade.gotas);
+  // as gotas que vão até o vidro da câmera ocupam as últimas vagas; a película no vidro nasce do toque delas
+  let nLente = quantasNaLente(qualidade);
+  let numGotas = Math.min(MAX - nLente, qualidade.gotas);
+  const plano = [];
+  let versaoLente = 0, chaveLente = '';
+  const cam = { pos: [0, 0, 0], frente: [0, 0, 0], direita: [0, 0, 0], cima: [0, 0, 0], tanMeia: 1, aspecto: 1 };
   let gotas = calcularImpactos(criarGotas(numGotas), [0, 0.12, 0], 0);
   const impactosOrdenados = () => gotas.map((g, i) => [g.raio, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).map((x) => x[1]);
   let maiores = impactosOrdenados();
 
   const caixaMin = new THREE.Vector3(), caixaMax = new THREE.Vector3();
   const tmp = [0, 0, 0], tmp2 = [0, 0, 0];
-  const centroGota = new THREE.Vector3();
   const pivoInv = new THREE.Matrix4();
   const cantos = Array.from({ length: 8 }, () => new THREE.Vector3());
-  const ndc = new THREE.Vector3();
   const raio = new THREE.Vector3(), alvo = new THREE.Vector3();
   let logo = null, pedindoLogo = false;
   let vazio = true;
@@ -231,13 +235,12 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
     malha,
     definirQualidade(q) {
       u.uPassos.value = q.passos;
-      const n = Math.min(MAX, q.gotas);
+      nLente = quantasNaLente(q);
+      const n = Math.min(MAX - nLente, q.gotas);
       if (n !== numGotas) { numGotas = n; gotas = calcularImpactos(criarGotas(numGotas), [0, 0.12, 0], 0); maiores = impactosOrdenados(); }
     },
-    posicaoGotaNaTela(camera) {
-      ndc.copy(centroGota).project(camera);
-      return { x: ndc.x, y: ndc.y };
-    },
+    // plano das gotas que cruzam o vidro: a película só pode nascer desses toques
+    planoLente: () => ({ versao: versaoLente, gotas: plano }),
     atualizar(e, t, raiz, camera) {
       vazio = true;
       const S = raiz.scale.x;
@@ -255,7 +258,6 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
       const queda = passo(0.86, 1.0, t) ** 1.6;
       const yC = yG + (Y_PISO + R * 0.55 - yG) * queda;
       const along = 1 + 0.32 * Math.sin(Math.PI * limitar((t - 0.86) / 0.16));
-      centroGota.set(cx, t < 1 ? yC : Y_PISO, cz);
       if (R > 0.002 && t < 1.08) {
         u.uGota.value.set(cx, yC, cz, R);
         u.uGotaForma.value.set(along, 0, 0, S * (0.05 * (1 - passo(0.2, 0.9, t)) + 0.03 * queda));
@@ -277,10 +279,34 @@ export function criarMateria(qualidade, uniformesComuns, uniformesPiso, { rig, e
         if (tau <= 0 || tau > g.impacto + 0.35) { b.w = 0; continue; }
         posicaoGota(g, [0, 0.12, 0], tau, tmp);
         posicaoGota(g, [0, 0.12, 0], Math.max(0, tau - 0.022), tmp2);
-        const rr = g.raio * S * passo(0, 0.05, tau) * (1 - passo(g.impacto, g.impacto + 0.25, tau)) * (1 - passo(1.85, 2.05, t));
+        // a gota só some ao mergulhar na piscina (o smin com o piso funde as duas); nenhuma desaparece no ar
+        const rr = g.raio * S * passo(0, 0.05, tau) * (1 - passo(g.impacto, g.impacto + 0.25, tau));
         b.set(cx + tmp[0] * S, Y_PISO + tmp[1] * S, cz + tmp[2] * S, rr);
         r.set(cx + tmp2[0] * S, Y_PISO + tmp2[1] * S, cz + tmp2[2] * S, 1);
         if (rr > 0) { incluir(b.x, b.y, b.z, rr + 0.15 * S); incluir(r.x, r.y, r.z, rr + 0.15 * S); ativos = i + 1; }
+      }
+      // 2b) gotas até o vidro: trajetória balística real, planejada para cruzar o vidro no ponto e no instante do toque
+      const mw = camera.matrixWorld.elements;
+      cam.pos[0] = mw[12]; cam.pos[1] = mw[13]; cam.pos[2] = mw[14];
+      cam.direita[0] = mw[0]; cam.direita[1] = mw[1]; cam.direita[2] = mw[2];
+      cam.cima[0] = mw[4]; cam.cima[1] = mw[5]; cam.cima[2] = mw[6];
+      cam.frente[0] = -mw[8]; cam.frente[1] = -mw[9]; cam.frente[2] = -mw[10];
+      cam.tanMeia = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      cam.aspecto = camera.aspect;
+      planejarLente(nLente, cam, [cx, Y_PISO, cz], S, plano);
+      const chave = plano.map((g) => `${g.toque.x.toFixed(4)},${g.toque.y.toFixed(4)},${g.toque.raio.toFixed(4)}`).join(';');
+      if (chave !== chaveLente) { chaveLente = chave; versaoLente++; }
+      for (let j = 0; j < nLente; j++) {
+        const g = plano[j], k = numGotas + j, b = u.uBlobs.value[k], r = u.uRastros.value[k];
+        if (tau <= 0 || tau >= g.tau) { b.w = 0; continue; }
+        posicaoGota(g, ORIGEM_LOCAL, tau, tmp);
+        // gota rápida continua quase esférica: a cauda fica em ~0,7 raio, não em 22 ms de percurso (virava cone)
+        posicaoGota(g, ORIGEM_LOCAL, Math.max(0, tau - (0.7 * g.raio) / Math.hypot(g.v[0], g.v[1], g.v[2])), tmp2);
+        const rr = g.raio * S * passo(0, 0.05, tau);
+        b.set(cx + tmp[0] * S, Y_PISO + tmp[1] * S, cz + tmp[2] * S, rr);
+        r.set(cx + tmp2[0] * S, Y_PISO + tmp2[1] * S, cz + tmp2[2] * S, 1);
+        incluir(b.x, b.y, b.z, rr + 0.15 * S); incluir(r.x, r.y, r.z, rr + 0.15 * S);
+        ativos = k + 1;
       }
       u.uNumBlobs.value = ativos;
       const coroa = tau > 0 && tau < 0.9 ? Math.sin(Math.PI * limitar(tau / 0.85)) ** 0.8 : 0;

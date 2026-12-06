@@ -68,7 +68,7 @@ addEventListener('keydown', pularPorGesto);
 
 // leitura do tempo para testes automatizados; ?t= congela um quadro só no servidor de desenvolvimento
 const estado = { t: 0, qualidade: () => experiencia?.qualidade() ?? 'SVG' };
-Object.defineProperty(window, 'rncweb', { value: Object.freeze({ get t() { return estado.t; }, get qualidade() { return estado.qualidade(); }, get modelo() { return experiencia?.modelo() ?? 'indisponivel'; }, get quadros() { return experiencia?.quadros() ?? 0; } }) });
+Object.defineProperty(window, 'rncweb', { value: Object.freeze({ get t() { return estado.t; }, get qualidade() { return estado.qualidade(); }, get modelo() { return experiencia?.modelo() ?? 'indisponivel'; }, get quadros() { return experiencia?.quadros() ?? 0; }, get vidro() { return experiencia?.vidro?.() ?? null; } }) });
 const tFixo = import.meta.env.DEV ? parseFloat(new URLSearchParams(location.search).get('t')) : NaN;
 
 let ultimo = performance.now();

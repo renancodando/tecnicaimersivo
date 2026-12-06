@@ -63,7 +63,7 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
   const ferro = criarFerroDeSolda(materiais);
   const acessorios = criarAcessorios();
   pivo.add(acessorios.grupo);
-  const splash = reduzido ? null : criarRespingos(canvasRespingos, qualidade, () => materia.posicaoGotaNaTela(camera));
+  const splash = reduzido ? null : criarRespingos(canvasRespingos, qualidade);
 
   let largura = 1, altura = 1, ultimoT = -1, acumulado = 0;
   const gestor = criarGestorDeQualidade(qualidade.nome, (novo) => {
@@ -130,6 +130,7 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
     qualidade: () => qualidade.nome,
     modelo: () => modelo,
     quadros: () => quadros,
+    vidro: () => splash?.estado ?? null,
     fimDaIntro() { splash?.parar(); },
     definirReduzido(r) { reduzidoAgora = r; if (r) gestor.rebaixarPara('LOW'); },
     redimensionar,
@@ -175,7 +176,7 @@ export async function criarExperiencia({ canvas, respingos: canvasRespingos, red
         vitrine?.atualizar(e, rig);
         acessorios.atualizar(e);
         rotulos?.atualizar(t, camera, largura, altura);
-        splash?.atualizar(t);
+        splash?.atualizar(t, materia.planoLente());
         renderizador.render(cena, camera);
         quadros++;
         falhas = 0;
