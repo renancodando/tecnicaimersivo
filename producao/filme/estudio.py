@@ -42,7 +42,7 @@ def _soma(nt, a, b):
 def mundo(cena, fundo=0.05, faixas=(), suave_az=2.0, suave_z=0.02, base=(0.004, 0.0034, 0.003)):
     """estúdio visto pelos reflexos: preto aveludado com nível `fundo` (fração do marfim) e faixas de luz retangulares em
     (azimute, seno da elevação), bordas suaves; azimute 0 = para trás da cena (+y), positivo à direita. A câmera e o raio
-    que atravessou o líquido veem o fundo inteiro em marfim, como na página.
+    que só atravessou superfícies (líquido, vidro) veem o fundo inteiro em marfim, como na página.
     faixa: {'i': intensidade, 'cor': rgb ou 'marfim', 'az': (de, até) em graus, 'z': (de, até)[, 'suave_az', 'suave_z']}"""
     w = bpy.data.worlds.new('estudio')
     cena.world = w
@@ -51,9 +51,16 @@ def mundo(cena, fundo=0.05, faixas=(), suave_az=2.0, suave_z=0.02, base=(0.004, 
     nt.nodes.clear()
     L = nt.links.new
     lp = _no(nt, 'ShaderNodeLightPath')
-    ve_fundo = _no(nt, 'ShaderNodeMath', operation='MAXIMUM')
-    L(lp.outputs['Is Camera Ray'], ve_fundo.inputs[0])
-    L(lp.outputs['Is Transmission Ray'], ve_fundo.inputs[1])
+    # o marfim só aparece para quem veio da câmera só atravessando superfícies; qualquer reflexo no caminho, mesmo que
+    # depois atravesse um vidro, já enxerga o estúdio. No fundo o Cycles conta o raio com profundidade +1 (câmera → 1,
+    # duas interfaces atravessadas → 3 com transmissão 2), então o caminho limpo é profundidade − transmissão = 1
+    salto = _no(nt, 'ShaderNodeMath', operation='SUBTRACT')
+    L(lp.outputs['Ray Depth'], salto.inputs[0])
+    L(lp.outputs['Transmission Depth'], salto.inputs[1])
+    ve_fundo = _no(nt, 'ShaderNodeMath', operation='COMPARE')
+    L(salto.outputs[0], ve_fundo.inputs[0])
+    ve_fundo.inputs[1].default_value = 1.0
+    ve_fundo.inputs[2].default_value = 0.5
     coord = _no(nt, 'ShaderNodeTexCoord')
     sep = _no(nt, 'ShaderNodeSeparateXYZ')
     L(coord.outputs['Generated'], sep.inputs[0])
