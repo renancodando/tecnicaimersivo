@@ -7,9 +7,10 @@ import numpy as np
 
 from fisica import G, RHO, SIGMA
 
-# a coroa da R02 só existe com óleo fino (Re alto); as cortinas da R03 só existem com óleo pesado. Não há um líquido
-# que faça as duas coisas nas duas escalas, então os atos do celular usam o mesmo óleo escuro, 200× mais viscoso
-NU_PESADO = 5.0  # cm²/s (500 cSt)
+# a coroa da R02 só existe com óleo fino (Re alto); as cortinas da R03 e as fitas da R04 só existem com óleo pesado.
+# Não há um líquido que faça as duas coisas nas duas escalas, então os atos do celular usam o mesmo óleo escuro grosso
+# como mel: com 10 000 cSt a fita achatada leva mais de um segundo para arredondar e o furo da cortina abre devagar
+NU_PESADO = 100.0  # cm²/s
 LC = math.sqrt(SIGMA / (RHO * G))  # comprimento capilar, cm
 LAMBDA_RT = 2 * math.pi * math.sqrt(2.0) * LC  # gotas mais rápidas sob um teto molhado
 

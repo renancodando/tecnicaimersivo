@@ -149,6 +149,46 @@ def drenagem():
             f'λ = {d.LAMBDA_RT * 10:.1f} mm, {len(g)} gotas em 7 cm')
 
 
+def fitas():
+    import fitas as f
+    v = f.Vortice(900.0, 0.4, 6.0, 1.2, origem=(0.5, -0.3, 0.0), inclinacao=(0.2, -0.1))
+    P = np.random.default_rng(1).normal(0, 6, (50, 3))
+    h = 1e-4
+    div = sum((v.velocidade(P + h * e)[:, k] - v.velocidade(P - h * e)[:, k]) / (2 * h) for k, e in enumerate(np.eye(3)))
+    confere('vórtice sem divergência (massa conservada)', float(np.abs(div).max()) < 1e-6, f'máx {np.abs(div).max():.1e} 1/s')
+    # Burgers resolve Navier–Stokes estacionário: −(αr/2)ω' − αω = ν(ω'' + ω'/r) com ν = α rc²/4
+    r = np.linspace(0.2, 4.0, 4001)
+    dr = r[1] - r[0]
+    w = np.gradient(r * r * v.omega(r), dr) / r
+    w1 = np.gradient(w, dr)
+    w2 = np.gradient(w1, dr)
+    nu = v.alfa * v.rc ** 2 / 4
+    res = -(v.alfa * r / 2) * w1 - v.alfa * w - nu * (w2 + w1 / r)
+    confere('vórtice de Burgers satisfaz Navier–Stokes (vorticidade)', float(np.abs(res[5:-5]).max() / np.abs(v.alfa * w).max()) < 1e-4,
+            f'resíduo relativo {np.abs(res[5:-5]).max() / np.abs(v.alfa * w).max():.1e}')
+    fita = f.Fita(v, 7.0, 0.4, 0.3, 2.5, 1.0, 0.3)
+    T = 2.0
+    X = fita.eixo(T, 4000)[0]
+    p, dt = fita.v.mundo(7.0, 0.4, 0.3), T / 4000
+    for _ in range(4000):
+        k1 = v.velocidade(p); k2 = v.velocidade(p + dt / 2 * k1); k3 = v.velocidade(p + dt / 2 * k2); k4 = v.velocidade(p + dt * k3)
+        p = p + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+    confere('fita segue o escoamento (caminho fechado = Runge–Kutta)', float(np.linalg.norm(X[-1] - p)) < 0.01, f'{np.linalg.norm(X[-1] - p) * 10:.3f} mm')
+    vol = fita.volume(T)
+    confere('fita conserva o volume solto (vazão × tempo)', abs(vol / (2.5 * T) - 1) < 0.005, f'{vol:.3f} cm³')
+    # sem esticar (α = 0) e numa órbita rígida, só a tensão superficial mexe na seção: ela volta para o círculo
+    giro = f.Fita(f.Vortice(400.0, 0.0, 0.0, 0.01), 6.0, 0.0, 0.5, 2.0, 3.0, 0.0)
+    _, _, _, sw, sh = giro.eixo(3.0, 3000)
+    confere('seção achatada relaxa para o círculo (σ contra μ)', bool(sw[-1] / sh[-1] < sw[0] / sh[0] and (np.diff(sw / sh) <= 1e-12).all()),
+            f'largura/espessura {sw[0] / sh[0]:.2f} → {sw[-1] / sh[-1]:.2f} em 3 s')
+    V, F = fita.malha(T, n=200, m=12)
+    arestas = {}
+    for face in F:
+        for a, b in zip(face, face[1:] + face[:1]):
+            arestas[(min(a, b), max(a, b))] = arestas.get((min(a, b), max(a, b)), 0) + 1
+    confere('malha da fita fechada e finita', bool(np.isfinite(V).all()) and set(arestas.values()) == {2})
+
+
 def superficie():
     imp = fisica.OndasAnelares(0.12, profundidade=0.2)
     s = Superficie(n_theta=96, r_longe=60.0, componentes=[(0.07, 1.4, 0.0, 2.99)], coroa=fisica.Coroa(), ondas=[(imp, 0.0, (0.0, 0.0))])
@@ -161,7 +201,7 @@ def superficie():
 
 
 if __name__ == '__main__':
-    for teste in (bessel, gota_pendente, gota_livre, fio, ondas, coroa, drenagem, superficie):
+    for teste in (bessel, gota_pendente, gota_livre, fio, ondas, coroa, drenagem, fitas, superficie):
         teste()
     print(f'{len(FALHAS)} falha(s)')
     sys.exit(1 if FALHAS else 0)
