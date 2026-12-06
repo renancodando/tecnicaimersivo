@@ -52,7 +52,7 @@ def raio_do_furo(t, h, r0=0.02, nu=NU_PESADO):
     v_tc = np.sqrt(2 * SIGMA / (RHO * h))
     r_troca = np.maximum(v_tc * tau, r0)
     t_troca = tau * np.log(r_troca / r0)
-    r = np.where(t < t_troca, r0 * np.exp(t / tau), r_troca + v_tc * (t - t_troca))
+    r = np.where(t < t_troca, r0 * np.exp(np.minimum(t, t_troca) / tau), r_troca + v_tc * (t - t_troca))
     return r, np.sqrt(r * h / (2 * np.pi))
 
 
@@ -78,8 +78,9 @@ class Cortina:
         h, _ = queda_da_cortina(vazao(h_borda)[:, None], h_borda[:, None], topo[:, None, 2] - P[..., 2])
         return P, h
 
-    def pecas(self, P, h, t, n_aro=40, n_tubo=10):
-        """(V, F) da lâmina com espessura e os furos já abertos no instante t, mais um tubo de aro por furo"""
+    def pecas(self, P, h, t, n_aro=40, n_tubo=10, idade_bordas=None):
+        """(V, F) da lâmina com espessura e os furos já abertos no instante t, mais um tubo de aro por furo; com
+        `idade_bordas` (s), as duas beiradas soltas ganham o aro de Taylor–Culick do trecho que já recuou"""
         du = np.gradient(P, axis=0)
         dv = np.gradient(P, axis=1)
         N = np.cross(du, dv)
@@ -115,7 +116,36 @@ class Cortina:
                 if vivo[i, j] and vivo[i, j + 1]:
                     a, b = k[i, j], k[i, j + 1]
                     F.append([a, b, b + n * m, a + n * m] if i == 0 else [b, a, a + n * m, b + n * m])
+        if idade_bordas:
+            for i in (0, n - 1):
+                hb = h[i]
+                recuo = np.minimum(np.sqrt(2 * SIGMA / (RHO * hb)) * idade_bordas, 0.5 * np.linalg.norm(P[-1] - P[0], axis=-1).mean())
+                aros.append(_tubo_curva(P[i], np.maximum(np.sqrt(hb * recuo / np.pi), 0.6 * hb), n_tubo + 6))
         return [(V, F)] + aros
+
+
+def _tubo_curva(C, raio, n_tubo):
+    """tubo de raio variável ao longo da curva C (k, 3), referencial por transporte paralelo e pontas fechadas"""
+    T = np.gradient(C, axis=0)
+    T /= np.linalg.norm(T, axis=-1, keepdims=True) + 1e-12
+    a = np.cross(T[0], [0.0, 0.0, 1.0] if abs(T[0][2]) < 0.9 else [1.0, 0.0, 0.0])
+    a /= np.linalg.norm(a)
+    E1 = [a]
+    for k in range(1, len(C)):
+        e = E1[-1] - np.dot(E1[-1], T[k]) * T[k]
+        E1.append(e / (np.linalg.norm(e) + 1e-12))
+    E1 = np.array(E1)
+    E2 = np.cross(T, E1)
+    fi = np.linspace(0, 2 * np.pi, n_tubo, endpoint=False)
+    V = C[:, None] + raio[:, None, None] * (np.cos(fi)[None, :, None] * E1[:, None] + np.sin(fi)[None, :, None] * E2[:, None])
+    k = len(C)
+    i = np.arange(k - 1)[:, None]
+    j = np.arange(n_tubo)[None, :]
+    F = np.stack([i * n_tubo + j, i * n_tubo + (j + 1) % n_tubo, (i + 1) * n_tubo + (j + 1) % n_tubo, (i + 1) * n_tubo + j], -1).reshape(-1, 4).tolist()
+    V = np.concatenate([V.reshape(-1, 3), C[:1], C[-1:]])
+    F += [[(q + 1) % n_tubo, q, k * n_tubo] for q in range(n_tubo)]
+    F += [[(k - 1) * n_tubo + q, (k - 1) * n_tubo + (q + 1) % n_tubo, k * n_tubo + 1] for q in range(n_tubo)]
+    return V, F
 
 
 def _tubo(c, e1, e2, raio, a, n_aro, n_tubo):

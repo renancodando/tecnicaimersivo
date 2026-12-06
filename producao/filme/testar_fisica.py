@@ -147,6 +147,25 @@ def drenagem():
     g = d.gotas_na_borda(7.0)
     confere('gotas da borda espaçadas pelo λ de Rayleigh–Taylor', bool(np.allclose(np.diff(g), d.LAMBDA_RT) and g[0] > 0 and g[-1] < 7.0),
             f'λ = {d.LAMBDA_RT * 10:.1f} mm, {len(g)} gotas em 7 cm')
+    import atos_celular as ac
+    p = [-40.0, 30.0, 18.0, 24.0, -6.0, 4.0, 6.0, 10.0, 0.5, 0.45, 0.8]
+    c, P, hc, idade = ac.cortina(np.array([0.0, 0.0, 60.0]), np.eye(3), 1, p, 0.05, n=24, m=16)
+    confere('cortina presa na borda do aparelho e com o pé no banho', bool(np.allclose(P[:, 0, 0], ac.MEIO[0]) and np.allclose(P[:, -1, 2], 0.0)))
+    pecas = ac.cortina_pecas(c, P, hc, idade, idade_bordas=0.15)
+    fechados = []
+    for V, F in pecas[-2:]:
+        arestas = {}
+        for face in F:
+            for a, b in zip(face, face[1:] + face[:1]):
+                arestas[(min(a, b), max(a, b))] = arestas.get((min(a, b), max(a, b)), 0) + 1
+        fechados.append(bool(np.isfinite(V).all()) and set(arestas.values()) == {2})
+    # o aro recolhe a lâmina que recuou: π a² = h·recuo, com recuo na velocidade de Taylor–Culick
+    j = hc.shape[1] // 2
+    hb = hc[0, j]
+    recuo = min(math.sqrt(2 * fisica.SIGMA / (fisica.RHO * hb)) * 0.15, 0.5 * float(np.linalg.norm(P[-1] / 10 - P[0] / 10, axis=-1).mean()))
+    raio = np.linalg.norm(pecas[-2][0][j * 16] - P[0, j]) / 10
+    confere('aros das beiradas fechados e com a massa da lâmina recolhida', all(fechados) and abs(math.pi * raio ** 2 / (hb * recuo) - 1) < 0.02,
+            f'a = {raio * 10:.2f} mm, recuo {recuo * 10:.1f} mm')
 
 
 def fitas():
