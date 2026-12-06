@@ -121,6 +121,34 @@ def coroa():
     confere('dedos e gotas determinísticos', len(a[0]) == len(b[0]) and all(np.array_equal(x[0], y[0]) for x, y in zip(a[1], b[1])))
 
 
+def drenagem():
+    import drenagem as d
+    confere('comprimento capilar ℓc = √(σ/ρg)', abs(d.LC - math.sqrt(fisica.SIGMA / (fisica.RHO * fisica.G))) < 1e-12, f'{d.LC * 10:.2f} mm')
+    u = np.array([0.01, 0.02])
+    h = d.espessura_arrasto(u)
+    confere('Landau–Levich: h ∝ U^⅔ com Ca pequeno', abs(h[1] / h[0] - 2 ** (2 / 3)) < 1e-9)
+    u = np.array([400.0, 800.0])
+    h = d.espessura_arrasto(u)
+    confere('Derjaguin: h ∝ √U com Ca grande', abs(h[1] / h[0] - math.sqrt(2)) < 1e-9, f'{h[0] * 10:.1f} mm a 4 m/s')
+    x = np.array([1.0, 4.0])
+    h = d.espessura_drenada(x, 0.5, 1.0)
+    confere('Jeffreys: h ∝ √x e nunca acima do que saiu do banho', abs(h[1] / h[0] - 2) < 1e-9 and d.espessura_drenada(50.0, 1e-4, 0.1) == 0.1)
+    q = d.vazao(0.2)
+    hc, v = d.queda_da_cortina(q, 0.2, np.array([0.0, 1.0, 4.0]))
+    confere('cortina conserva a vazão (h·v constante) e afina caindo', bool(np.allclose(hc * v, q) and (np.diff(hc) < 0).all()),
+            f'{hc[0] * 1e4:.0f} → {hc[-1] * 1e4:.0f} µm em 4 cm')
+    t = np.linspace(0, 0.2, 2001)
+    r, a = d.raio_do_furo(t, 0.01)
+    confere('furo cresce sem saltos e o aro guarda a massa varrida', bool((np.diff(r) >= 0).all() and np.abs(np.diff(r)).max() < 0.02
+            and np.allclose(np.pi * a * a * 2 * np.pi * r, np.pi * r * r * 0.01)))
+    v_fim = (r[-1] - r[-2]) / (t[-1] - t[-2])
+    confere('furo chega à velocidade de Taylor–Culick', abs(v_fim / math.sqrt(2 * fisica.SIGMA / (fisica.RHO * 0.01)) - 1) < 1e-6,
+            f'{v_fim:.0f} cm/s')
+    g = d.gotas_na_borda(7.0)
+    confere('gotas da borda espaçadas pelo λ de Rayleigh–Taylor', bool(np.allclose(np.diff(g), d.LAMBDA_RT) and g[0] > 0 and g[-1] < 7.0),
+            f'λ = {d.LAMBDA_RT * 10:.1f} mm, {len(g)} gotas em 7 cm')
+
+
 def superficie():
     imp = fisica.OndasAnelares(0.12, profundidade=0.2)
     s = Superficie(n_theta=96, r_longe=60.0, componentes=[(0.07, 1.4, 0.0, 2.99)], coroa=fisica.Coroa(), ondas=[(imp, 0.0, (0.0, 0.0))])
@@ -133,7 +161,7 @@ def superficie():
 
 
 if __name__ == '__main__':
-    for teste in (bessel, gota_pendente, gota_livre, fio, ondas, coroa, superficie):
+    for teste in (bessel, gota_pendente, gota_livre, fio, ondas, coroa, drenagem, superficie):
         teste()
     print(f'{len(FALHAS)} falha(s)')
     sys.exit(1 if FALHAS else 0)
